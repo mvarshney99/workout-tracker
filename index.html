@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Workout DB" />
+  <meta name="apple-mobile-web-app-title" content="Workouts" />
   <meta name="theme-color" content="#0F172A" />
-  <title>Workout Tracker — 4-Day Upper/Lower (kg)</title>
+  <title>Workouts — 4-Day Upper/Lower (kg · SGT)</title>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -93,6 +93,7 @@
               </svg>
             </span>
             <h1 id="header-title" class="text-[17px] font-bold tracking-tight">Workouts</h1>
+            <span class="text-[9.5px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-tealbrand/25 text-teal-200 border border-teal-400/20">SGT (UTC+8)</span>
           </div>
           <p id="header-subtitle" class="text-[11px] text-slate-300 mt-0.5">4-Day Upper/Lower · Standardized in kg</p>
         </div>
@@ -128,17 +129,24 @@
 
       <!-- ==================== TAB 2: QUICK LOG ==================== -->
       <section id="tab-log" class="hidden space-y-3.5">
-        <!-- Date & Day Controls -->
+        <!-- Date, Time (SGT) & Day Controls -->
         <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 space-y-3">
           <div class="grid grid-cols-2 gap-2.5">
             <div>
-              <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Date</label>
+              <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Date (SGT)</label>
               <input id="log-date" type="date" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[13px] font-medium text-navy focus:outline-none focus:ring-2 focus:ring-tealbrand" />
             </div>
             <div>
-              <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Workout Day</label>
-              <select id="log-day-select" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-[13px] font-medium text-navy focus:outline-none focus:ring-2 focus:ring-tealbrand"></select>
+              <div class="flex items-center justify-between mb-1">
+                <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">Time (SGT)</label>
+                <button type="button" onclick="setQuickLogNowSGT()" class="text-[10.5px] font-bold text-tealbrand hover:underline active:scale-95">Now (SGT)</button>
+              </div>
+              <input id="log-time" type="time" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[13px] font-medium text-navy focus:outline-none focus:ring-2 focus:ring-tealbrand" />
             </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Workout Day</label>
+            <select id="log-day-select" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-[13px] font-medium text-navy focus:outline-none focus:ring-2 focus:ring-tealbrand"></select>
           </div>
 
           <!-- Raw Textarea -->
@@ -320,7 +328,10 @@
               Push Queue (<span id="pending-queue-count">0</span>)
             </button>
           </div>
-          <p id="sync-last-msg" class="text-[11px] text-slate-500"></p>
+          <div class="pt-1 border-t border-slate-100 flex flex-col gap-0.5 text-[11px] text-slate-500">
+            <p id="sync-last-msg">Last synced: Never</p>
+            <p class="text-[10.5px] font-semibold text-tealbrand">Timezone: Singapore (Asia/Singapore · UTC+8)</p>
+          </div>
         </div>
 
         <!-- Grouped Session History -->
@@ -414,6 +425,191 @@
 
   <script>
     // =========================================================================
+    // 0. STRICT SINGAPORE TIME (SGT / Asia/Singapore / UTC+8) UTILITY MODULE
+    // =========================================================================
+    const SGT_TZ = 'Asia/Singapore';
+    const SGT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    function getSGTPartsFromDateObj(dateObj) {
+      const fmt = new Intl.DateTimeFormat('en-GB', {
+        timeZone: SGT_TZ,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      });
+      const parts = Object.fromEntries(fmt.formatToParts(dateObj).map(p => [p.type, p.value]));
+      const hh = parts.hour === '24' ? '00' : parts.hour;
+      const date = `${parts.year}-${parts.month}-${parts.day}`;
+      const time = `${hh}:${parts.minute}`;
+      return { date, time, timestamp: `${date} ${time}` };
+    }
+
+    function getNowSGTParts() {
+      return getSGTPartsFromDateObj(new Date());
+    }
+
+    function extractEpochMsFromLogId(logId) {
+      if (!logId) return null;
+      const m = String(logId).match(/\b(1[6-9]\d{11})\b/) || String(logId).match(/_(\d{13})(?:_|$)/);
+      if (!m) return null;
+      const ms = Number(m[1]);
+      return Number.isFinite(ms) ? ms : null;
+    }
+
+    function buildSortKey(dateKey, timeSGT) {
+      const d = (dateKey || '1970-01-01').replace(/-/g, '');
+      const t = (timeSGT || '00:00').replace(/:/g, '');
+      return Number(`${d}${t}`);
+    }
+
+    function normalizeLogDateTimeSGT(rawDate, logId) {
+      const epochMs = extractEpochMsFromLogId(logId);
+      let dateKey = '';
+      let timeSGT = '';
+      let hasTime = false;
+
+      if (typeof rawDate === 'number' && Number.isFinite(rawDate)) {
+        const p = getSGTPartsFromDateObj(new Date(rawDate));
+        dateKey = p.date;
+        timeSGT = p.time;
+        hasTime = true;
+      } else {
+        const str = String(rawDate || '').trim();
+
+        // Case 1: Plain YYYY-MM-DD HH:mm (already SGT)
+        const ymdHm = str.match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})(?::\d{2})?$/);
+        // Case 2: Plain YYYY-MM-DD (date-only)
+        const ymdOnly = str.match(/^(\d{4}-\d{2}-\d{2})$/);
+        // Case 3: Exact midnight GMT/UTC from Google Sheets date-only cell
+        const isMidnightISO = /^\d{4}-\d{2}-\d{2}T00:00:00(?:\.000)?Z$/i.test(str);
+        const isMidnightGMT = /00:00:00\s*GMT\+0000/i.test(str);
+
+        if (ymdHm) {
+          dateKey = ymdHm[1];
+          timeSGT = ymdHm[2];
+          hasTime = true;
+        } else if (ymdOnly) {
+          dateKey = ymdOnly[1];
+          if (epochMs) {
+            const ep = getSGTPartsFromDateObj(new Date(epochMs));
+            if (ep.date === dateKey) {
+              timeSGT = ep.time;
+              hasTime = true;
+            }
+          }
+        } else if (isMidnightISO || isMidnightGMT) {
+          if (epochMs) {
+            const ep = getSGTPartsFromDateObj(new Date(epochMs));
+            dateKey = ep.date;
+            timeSGT = ep.time;
+            hasTime = true;
+          } else if (isMidnightISO) {
+            dateKey = str.slice(0, 10);
+            hasTime = false;
+          } else {
+            const parsed = new Date(str);
+            if (!isNaN(parsed.getTime())) {
+              // Keep exact UTC calendar date for midnight GMT date-only cells
+              const y = parsed.getUTCFullYear();
+              const mo = String(parsed.getUTCMonth() + 1).padStart(2, '0');
+              const da = String(parsed.getUTCDate()).padStart(2, '0');
+              dateKey = `${y}-${mo}-${da}`;
+              hasTime = false;
+            }
+          }
+        } else if (str) {
+          const parsed = new Date(str);
+          if (!isNaN(parsed.getTime())) {
+            const p = getSGTPartsFromDateObj(parsed);
+            dateKey = p.date;
+            timeSGT = p.time;
+            hasTime = true;
+          }
+        }
+      }
+
+      if (!dateKey) {
+        const now = getNowSGTParts();
+        dateKey = now.date;
+        timeSGT = now.time;
+        hasTime = true;
+      }
+
+      return {
+        date: hasTime ? `${dateKey} ${timeSGT}` : dateKey,
+        dateKey,
+        timeSGT: hasTime ? timeSGT : '',
+        hasTime,
+        sortKey: buildSortKey(dateKey, hasTime ? timeSGT : '00:00')
+      };
+    }
+
+    function normalizeLogEntry(item) {
+      const dt = normalizeLogDateTimeSGT(item.date, item.log_id);
+      return {
+        ...item,
+        date: dt.date,
+        dateKey: dt.dateKey,
+        timeSGT: dt.timeSGT,
+        hasTime: dt.hasTime,
+        sortKey: dt.sortKey
+      };
+    }
+
+    function format12HourTime(hhmm) {
+      if (!hhmm || !hhmm.includes(':')) return '';
+      const [hStr, mStr] = hhmm.split(':');
+      let h = parseInt(hStr, 10);
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      h = h % 12;
+      if (h === 0) h = 12;
+      return `${h}:${mStr} ${ampm}`;
+    }
+
+    function getSGTWeekday(dateKey) {
+      const [y, m, d] = dateKey.split('-').map(Number);
+      // Noon SGT avoids any DST/boundary ambiguity
+      const dt = new Date(Date.UTC(y, m - 1, d, 4, 0, 0));
+      return new Intl.DateTimeFormat('en-GB', { timeZone: SGT_TZ, weekday: 'short' }).format(dt);
+    }
+
+    function formatSGTDisplay(logOrDateStr, opts = {}) {
+      const { compact = false, includeWeekday = false } = opts;
+      let dt;
+      if (typeof logOrDateStr === 'object' && logOrDateStr !== null && logOrDateStr.dateKey) {
+        dt = logOrDateStr;
+      } else {
+        dt = normalizeLogDateTimeSGT(logOrDateStr, null);
+      }
+
+      const [y, m, d] = dt.dateKey.split('-').map(Number);
+      const dayNum = Number(d);
+      const monStr = SGT_MONTHS[m - 1] || '';
+      const weekdayPrefix = includeWeekday ? `${getSGTWeekday(dt.dateKey)}, ` : '';
+      const baseDate = `${weekdayPrefix}${dayNum} ${monStr} ${y}`;
+
+      if (dt.hasTime && dt.timeSGT) {
+        const t12 = format12HourTime(dt.timeSGT);
+        return compact ? `${baseDate}, ${t12} SGT` : `${baseDate} · ${t12} SGT`;
+      }
+      return `${baseDate} (SGT)`;
+    }
+
+    function formatShortSGTDate(dateKey) {
+      if (!dateKey) return '';
+      const [, m, d] = dateKey.split('-').map(Number);
+      return `${Number(d)} ${SGT_MONTHS[m - 1] || ''}`;
+    }
+
+    function formatSyncTimestampSGT(dateObj) {
+      const p = getSGTPartsFromDateObj(dateObj || new Date());
+      return formatSGTDisplay({ dateKey: p.date, timeSGT: p.time, hasTime: true }, { compact: true });
+    }
+
+    // =========================================================================
     // 1. MASTER DATA (EXACT MATCH TO 'Workout Tracker DB' GOOGLE SHEET)
     // =========================================================================
     const STORAGE_KEYS = {
@@ -421,7 +617,8 @@
       PENDING: 'wt_pending_queue_v1',
       SYNC_URL: 'wt_sync_url_v1',
       SYNC_PASS: 'wt_sync_pass_v1',
-      ACTIVE_DAY: 'wt_active_day_v1'
+      ACTIVE_DAY: 'wt_active_day_v1',
+      LAST_SYNC: 'wt_last_sync_sgt_v1'
     };
 
     const WORKOUT_DAYS = [
@@ -516,7 +713,7 @@
 
     const EXERCISE_MAP = Object.fromEntries(EXERCISES.map(e => [e.exercise_id, e]));
 
-    // All 26 Pre-Seeded Historical Logs (Dec 2, Dec 16, Dec 19, 2026)
+    // All 34 Pre-Seeded Historical Logs (Dec 2, Dec 16, Dec 19, Dec 20, 2026 — SGT)
     const INITIAL_LOGS = [
       { log_id: 'log_20261202_01', date: '2026-12-02', day_id: 'wed_lower_1', exercise_id: 'leg_extensions', sets: 3, reps: 15, weight_kg: 31.75, weight_mode: 'kg total', original_input: '31.75 Kg overall 3x15', est_1rm_kg: 47.6, volume_kg: 1428.8 },
       { log_id: 'log_20261202_02', date: '2026-12-02', day_id: 'wed_lower_1', exercise_id: 'seated_leg_curls', sets: 3, reps: 15, weight_kg: 31.75, weight_mode: 'kg total', original_input: '31.75 Kg overall 3x15', est_1rm_kg: 47.6, volume_kg: 1428.8 },
@@ -537,15 +734,24 @@
       { log_id: 'log_20261216_10', date: '2026-12-16', day_id: 'wed_lower_1', exercise_id: 'hanging_knee_raises', sets: 3, reps: 12, weight_kg: 0.0, weight_mode: 'Bodyweight', original_input: '3 * 12 Bodyweight', est_1rm_kg: 0.0, volume_kg: 0.0 },
       { log_id: 'log_20261216_11', date: '2026-12-16', day_id: 'wed_lower_1', exercise_id: 'cable_pallof_press', sets: 2, reps: 12, weight_kg: 40.8, weight_mode: 'kg total', original_input: '90 lbs 2 * 12 / side', est_1rm_kg: 57.1, volume_kg: 979.2 },
 
-      { log_id: 'log_20261219_01', date: '2026-12-19', day_id: 'fri_upper_2', exercise_id: 'flat_db_bench', sets: 2, reps: 15, weight_kg: 12.5, weight_mode: 'kg/hand', original_input: '12.5 kg per hand 2 sets of 15', est_1rm_kg: 18.8, volume_kg: 750.0 },
-      { log_id: 'log_20261219_02', date: '2026-12-19', day_id: 'fri_upper_2', exercise_id: 'incline_db_bench', sets: 2, reps: 15, weight_kg: 12.5, weight_mode: 'kg/hand', original_input: '12.5 kg per hand 2 sets of 15', est_1rm_kg: 18.8, volume_kg: 750.0 },
-      { log_id: 'log_20261219_03', date: '2026-12-19', day_id: 'fri_upper_2', exercise_id: 'lat_pulldown', sets: 2, reps: 12, weight_kg: 22.7, weight_mode: 'kg total', original_input: '50 lbs 2 sets of 12', est_1rm_kg: 31.8, volume_kg: 544.8 },
-      { log_id: 'log_20261219_04', date: '2026-12-19', day_id: 'fri_upper_2', exercise_id: 'lat_pulldown', sets: 2, reps: 15, weight_kg: 18.1, weight_mode: 'kg total', original_input: '40 lbs 2 sets of 15', est_1rm_kg: 27.2, volume_kg: 543.0 },
-      { log_id: 'log_20261219_05', date: '2026-12-19', day_id: 'fri_upper_2', exercise_id: 'spider_curls', sets: 2, reps: 15, weight_kg: 15.0, weight_mode: 'kg total', original_input: '15kg barbell 2 sets of 15', est_1rm_kg: 22.5, volume_kg: 450.0 },
-      { log_id: 'log_20261219_06', date: '2026-12-19', day_id: 'fri_upper_2', exercise_id: 'incline_bicep_curls', sets: 2, reps: 12, weight_kg: 8.0, weight_mode: 'kg/hand', original_input: '8 kg per hand 2 sets of 12', est_1rm_kg: 11.2, volume_kg: 384.0 },
-      { log_id: 'log_20261219_07', date: '2026-12-19', day_id: 'fri_upper_2', exercise_id: 'hammer_curls_rope', sets: 2, reps: 12, weight_kg: 22.7, weight_mode: 'kg total', original_input: '50 lbs 2 sets of 12', est_1rm_kg: 31.8, volume_kg: 544.8 },
-      { log_id: 'log_20261219_08', date: '2026-12-19', day_id: 'fri_upper_2', exercise_id: 'tricep_pushdowns', sets: 3, reps: 15, weight_kg: 22.7, weight_mode: 'kg total', original_input: '50 lbs 3 sets of 15', est_1rm_kg: 34.1, volume_kg: 1021.5 },
-      { log_id: 'log_20261219_09', date: '2026-12-19', day_id: 'fri_upper_2', exercise_id: 'overhead_tricep_ext', sets: 2, reps: 12, weight_kg: 22.7, weight_mode: 'kg total', original_input: '50 lbs 2 sets of 12', est_1rm_kg: 31.8, volume_kg: 544.8 }
+      { log_id: 'log_20261219_01', date: '2026-12-19 11:07', day_id: 'fri_upper_2', exercise_id: 'flat_db_bench', sets: 2, reps: 15, weight_kg: 12.5, weight_mode: 'kg/hand', original_input: '12.5 kg per hand 2 sets of 15', est_1rm_kg: 18.8, volume_kg: 750.0 },
+      { log_id: 'log_20261219_02', date: '2026-12-19 11:07', day_id: 'fri_upper_2', exercise_id: 'incline_db_bench', sets: 2, reps: 15, weight_kg: 12.5, weight_mode: 'kg/hand', original_input: '12.5 kg per hand 2 sets of 15', est_1rm_kg: 18.8, volume_kg: 750.0 },
+      { log_id: 'log_20261219_03', date: '2026-12-19 11:07', day_id: 'fri_upper_2', exercise_id: 'lat_pulldown', sets: 2, reps: 12, weight_kg: 22.7, weight_mode: 'kg total', original_input: '50 lbs 2 sets of 12', est_1rm_kg: 31.8, volume_kg: 544.8 },
+      { log_id: 'log_20261219_04', date: '2026-12-19 11:07', day_id: 'fri_upper_2', exercise_id: 'lat_pulldown', sets: 2, reps: 15, weight_kg: 18.1, weight_mode: 'kg total', original_input: '40 lbs 2 sets of 15', est_1rm_kg: 27.2, volume_kg: 543.0 },
+      { log_id: 'log_20261219_05', date: '2026-12-19 11:07', day_id: 'fri_upper_2', exercise_id: 'spider_curls', sets: 2, reps: 15, weight_kg: 15.0, weight_mode: 'kg total', original_input: '15kg barbell 2 sets of 15', est_1rm_kg: 22.5, volume_kg: 450.0 },
+      { log_id: 'log_20261219_06', date: '2026-12-19 11:07', day_id: 'fri_upper_2', exercise_id: 'incline_bicep_curls', sets: 2, reps: 12, weight_kg: 8.0, weight_mode: 'kg/hand', original_input: '8 kg per hand 2 sets of 12', est_1rm_kg: 11.2, volume_kg: 384.0 },
+      { log_id: 'log_20261219_07', date: '2026-12-19 11:07', day_id: 'fri_upper_2', exercise_id: 'hammer_curls_rope', sets: 2, reps: 12, weight_kg: 22.7, weight_mode: 'kg total', original_input: '50 lbs 2 sets of 12', est_1rm_kg: 31.8, volume_kg: 544.8 },
+      { log_id: 'log_20261219_08', date: '2026-12-19 11:07', day_id: 'fri_upper_2', exercise_id: 'tricep_pushdowns', sets: 3, reps: 15, weight_kg: 22.7, weight_mode: 'kg total', original_input: '50 lbs 3 sets of 15', est_1rm_kg: 34.1, volume_kg: 1021.5 },
+      { log_id: 'log_20261219_09', date: '2026-12-19 11:07', day_id: 'fri_upper_2', exercise_id: 'overhead_tricep_ext', sets: 2, reps: 12, weight_kg: 22.7, weight_mode: 'kg total', original_input: '50 lbs 2 sets of 12', est_1rm_kg: 31.8, volume_kg: 544.8 },
+
+      { log_id: 'log_20261220_01', date: '2026-12-20 10:09', day_id: 'sat_lower_2', exercise_id: 'leg_extensions', sets: 3, reps: 15, weight_kg: 40.8, weight_mode: 'kg total', original_input: '90 lbs 3 * 15', est_1rm_kg: 61.2, volume_kg: 1836.0 },
+      { log_id: 'log_20261220_02', date: '2026-12-20 10:09', day_id: 'sat_lower_2', exercise_id: 'seated_leg_curls', sets: 3, reps: 15, weight_kg: 40.8, weight_mode: 'kg total', original_input: '90 lbs 3 * 15', est_1rm_kg: 61.2, volume_kg: 1836.0 },
+      { log_id: 'log_20261220_03', date: '2026-12-20 10:09', day_id: 'sat_lower_2', exercise_id: 'leg_press', sets: 3, reps: 15, weight_kg: 49.9, weight_mode: 'kg total', original_input: '110 lbs 3 * 15', est_1rm_kg: 74.9, volume_kg: 2245.5 },
+      { log_id: 'log_20261220_04', date: '2026-12-20 10:09', day_id: 'sat_lower_2', exercise_id: 'overhead_barbell_press', sets: 3, reps: 15, weight_kg: 17.5, weight_mode: 'kg total', original_input: '17.5 kg 3 * 15', est_1rm_kg: 26.3, volume_kg: 787.5 },
+      { log_id: 'log_20261220_05', date: '2026-12-20 10:09', day_id: 'sat_lower_2', exercise_id: 'lateral_raises', sets: 3, reps: 15, weight_kg: 9.0, weight_mode: 'kg/hand', original_input: '9 kg per hand 3 * 15', est_1rm_kg: 13.5, volume_kg: 810.0 },
+      { log_id: 'log_20261220_06', date: '2026-12-20 10:09', day_id: 'sat_lower_2', exercise_id: 'forearm_plank', sets: 3, reps: 35, weight_kg: 0.0, weight_mode: 'Bodyweight', original_input: '3 * 35 seconds Bodyweight', est_1rm_kg: 0.0, volume_kg: 0.0 },
+      { log_id: 'log_20261220_07', date: '2026-12-20 10:09', day_id: 'sat_lower_2', exercise_id: 'cable_woodchoppers', sets: 3, reps: 15, weight_kg: 22.7, weight_mode: 'kg total', original_input: '50 lbs 3 * 15', est_1rm_kg: 34.1, volume_kg: 1021.5 },
+      { log_id: 'log_20261220_08', date: '2026-12-20 10:09', day_id: 'sat_lower_2', exercise_id: 'dead_bugs', sets: 2, reps: 15, weight_kg: 0.0, weight_mode: 'Bodyweight', original_input: '2 * 15 Bodyweight', est_1rm_kg: 0.0, volume_kg: 0.0 }
     ];
 
     // =========================================================================
@@ -568,13 +774,14 @@
     function loadState() {
       try {
         const savedLogs = localStorage.getItem(STORAGE_KEYS.LOGS);
-        state.logs = savedLogs ? JSON.parse(savedLogs) : [...INITIAL_LOGS];
-        if (!savedLogs) localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(state.logs));
+        const rawLogs = savedLogs ? JSON.parse(savedLogs) : [...INITIAL_LOGS];
+        state.logs = rawLogs.map(normalizeLogEntry);
+        localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(state.logs));
 
         const savedQueue = localStorage.getItem(STORAGE_KEYS.PENDING);
-        state.pendingQueue = savedQueue ? JSON.parse(savedQueue) : [];
+        state.pendingQueue = savedQueue ? JSON.parse(savedQueue).map(normalizeLogEntry) : [];
       } catch (e) {
-        state.logs = [...INITIAL_LOGS];
+        state.logs = INITIAL_LOGS.map(normalizeLogEntry);
         state.pendingQueue = [];
       }
     }
@@ -848,6 +1055,14 @@
       return mode === 'kg/hand' ? `${val} kg/hand` : `${val} kg`;
     }
 
+    function formatSetRepsWeight(e) {
+      const repStr = e.exercise_id === 'forearm_plank' ? `${e.reps}s` : `${e.reps}`;
+      if (e.weight_mode === 'Bodyweight' || Number(e.weight_kg) === 0) {
+        return `${e.sets} × ${repStr} Bodyweight`;
+      }
+      return `${e.sets} × ${repStr} @ ${formatWeightShort(e.weight_kg, e.weight_mode)}`;
+    }
+
     function showToast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
@@ -926,10 +1141,10 @@
     function getLatestLogsForExercise(exId) {
       const matching = state.logs.filter(l => l.exercise_id === exId);
       if (!matching.length) return null;
-      matching.sort((a, b) => b.date.localeCompare(a.date));
-      const latestDate = matching[0].date;
-      const entries = matching.filter(l => l.date === latestDate);
-      return { date: latestDate, entries };
+      matching.sort((a, b) => (b.sortKey || 0) - (a.sortKey || 0));
+      const latestLog = matching[0];
+      const entries = matching.filter(l => l.dateKey === latestLog.dateKey);
+      return { dateKey: latestLog.dateKey, latestLog, entries };
     }
 
     function selectDay(dayId) {
@@ -979,47 +1194,53 @@
     function renderExerciseCard(item) {
       const ex = EXERCISE_MAP[item.exercise_id];
       const latest = getLatestLogsForExercise(ex.exercise_id);
-      let lastBadgeHtml = `<span class="text-[11.5px] text-slate-400 font-medium">No log yet</span>`;
+      let recentStripHtml = `
+        <div class="mt-2.5 rounded-xl bg-slate-50 border border-slate-200/70 px-2.5 py-2 flex items-center justify-between text-[11.5px] text-slate-400 font-medium">
+          <span>Recent Workout</span>
+          <span>Not logged yet</span>
+        </div>`;
 
       if (latest) {
-        const summary = latest.entries.map(e => {
-          if (e.weight_mode === 'Bodyweight' || Number(e.weight_kg) === 0) {
-            return `${e.sets}×${e.reps} BW`;
-          }
-          return `${e.sets}×${e.reps} @ ${formatWeightShort(e.weight_kg, e.weight_mode)}`;
-        }).join(' · ');
+        const summary = latest.entries.map(formatSetRepsWeight).join(' · ');
+        const sgtLabel = formatSGTDisplay(latest.latestLog, { compact: true });
 
-        lastBadgeHtml = `
-          <div class="inline-flex items-center gap-1.5 bg-teal-50 border border-teal-200/70 text-teal-800 px-2.5 py-1 rounded-xl text-[11.5px] font-bold">
-            <span class="w-1.5 h-1.5 rounded-full bg-tealbrand"></span>
-            <span>${summary}</span>
-            <span class="text-[10px] font-medium text-teal-600">(${latest.date.slice(5)})</span>
+        recentStripHtml = `
+          <div class="mt-2.5 rounded-xl bg-teal-50/80 border border-teal-200/80 px-2.5 py-2 space-y-0.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-teal-700 flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-tealbrand"></span>Recent Workout
+              </span>
+              <span class="text-[10.5px] font-semibold text-teal-700/90">${sgtLabel}</span>
+            </div>
+            <div class="text-[12px] font-extrabold text-navy leading-snug">${summary}</div>
           </div>`;
       }
 
       return `
-        <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/80 flex gap-3 items-start">
-          <button onclick="openExerciseModal('${ex.exercise_id}')" class="shrink-0 w-20 h-20 rounded-xl bg-slate-50 border border-slate-200/80 p-1.5 active:scale-95 transition" title="Tap to zoom">
-            ${getExerciseSVG(ex.exercise_id)}
-          </button>
-          <div class="flex-1 min-w-0">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md ${getMuscleBadgeClass(ex.muscle_group)}">${ex.muscle_group}</span>
-                  <span class="text-[11px] font-bold text-slate-500">Target: ${item.target_sets} × ${item.target_reps}</span>
+        <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/80">
+          <div class="flex gap-3 items-start">
+            <button onclick="openExerciseModal('${ex.exercise_id}')" class="shrink-0 w-20 h-20 rounded-xl bg-slate-50 border border-slate-200/80 p-1.5 active:scale-95 transition" title="Tap to zoom">
+              ${getExerciseSVG(ex.exercise_id)}
+            </button>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md ${getMuscleBadgeClass(ex.muscle_group)}">${ex.muscle_group}</span>
+                    <span class="text-[11px] font-bold text-slate-500">Target: ${item.target_sets} × ${item.target_reps}</span>
+                  </div>
+                  <h3 onclick="openExerciseModal('${ex.exercise_id}')" class="text-[14.5px] font-bold text-navy mt-1 leading-snug cursor-pointer">${ex.name}</h3>
                 </div>
-                <h3 onclick="openExerciseModal('${ex.exercise_id}')" class="text-[14.5px] font-bold text-navy mt-1 leading-snug cursor-pointer">${ex.name}</h3>
+                <button onclick="jumpToExerciseGraph('${ex.exercise_id}')" class="shrink-0 w-8 h-8 rounded-xl bg-slate-50 hover:bg-teal-50 text-slate-500 hover:text-tealbrand border border-slate-200/70 flex items-center justify-center active:scale-95 transition" title="View Progress Graph">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M3 4h18v12H3z"/>
+                  </svg>
+                </button>
               </div>
-              <button onclick="jumpToExerciseGraph('${ex.exercise_id}')" class="shrink-0 w-8 h-8 rounded-xl bg-slate-50 hover:bg-teal-50 text-slate-500 hover:text-tealbrand border border-slate-200/70 flex items-center justify-center active:scale-95 transition" title="View Progress Graph">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M3 4h18v12H3z"/>
-                </svg>
-              </button>
+              <p class="text-[11.5px] text-slate-500 mt-1 line-clamp-2 leading-relaxed">${ex.form_cue}</p>
             </div>
-            <p class="text-[11.5px] text-slate-500 mt-1 line-clamp-2 leading-relaxed">${ex.form_cue}</p>
-            <div class="mt-2">${lastBadgeHtml}</div>
           </div>
+          ${recentStripHtml}
         </div>`;
     }
 
@@ -1036,15 +1257,15 @@
         jumpToExerciseGraph(exId);
       };
 
-      const exLogs = state.logs.filter(l => l.exercise_id === exId).sort((a, b) => b.date.localeCompare(a.date));
+      const exLogs = state.logs.filter(l => l.exercise_id === exId).sort((a, b) => (b.sortKey || 0) - (a.sortKey || 0));
       const histEl = document.getElementById('modal-history-list');
       if (!exLogs.length) {
         histEl.innerHTML = `<p class="text-[12px] text-slate-400">No history logged yet for this movement.</p>`;
       } else {
         histEl.innerHTML = exLogs.slice(0, 8).map(l => `
-          <div class="flex items-center justify-between text-[12px] bg-slate-50 px-3 py-2 rounded-xl border border-slate-100">
-            <span class="font-semibold text-slate-600">${l.date}</span>
-            <span class="font-bold text-navy">${l.sets}×${l.reps} @ ${formatWeightShort(l.weight_kg, l.weight_mode)}</span>
+          <div class="flex items-center justify-between gap-2 text-[12px] bg-slate-50 px-3 py-2 rounded-xl border border-slate-100">
+            <span class="font-semibold text-slate-600">${formatSGTDisplay(l, { compact: true })}</span>
+            <span class="font-bold text-navy shrink-0">${formatSetRepsWeight(l)}</span>
           </div>`).join('');
       }
       document.getElementById('exercise-modal').classList.remove('hidden');
@@ -1088,6 +1309,13 @@ Cable pallof Press 90lbs 2 * 12 / side`;
       document.getElementById('log-raw-text').value = which === 'upper2' ? SAMPLE_UPPER_2 : SAMPLE_LOWER_1;
       document.getElementById('log-day-select').value = which === 'upper2' ? 'fri_upper_2' : 'wed_lower_1';
       parseWorkoutText();
+    }
+
+    function setQuickLogNowSGT() {
+      const now = getNowSGTParts();
+      document.getElementById('log-date').value = now.date;
+      document.getElementById('log-time').value = now.time;
+      showToast(`Set to ${formatSGTDisplay({ dateKey: now.date, timeSGT: now.time, hasTime: true }, { compact: true })}`);
     }
 
     function normalizeStr(s) {
@@ -1135,10 +1363,10 @@ Cable pallof Press 90lbs 2 * 12 / side`;
 
     function extractSetSegment(segmentText, exId) {
       const ex = EXERCISE_MAP[exId];
-      // Extract sets & reps
+      // Extract sets & reps (including seconds for planks)
       let sets = 0, reps = 0;
-      const setsOfMatch = segmentText.match(/(\d+)\s*sets?\s*(?:of|x|\*)\s*(\d+)/i);
-      const starMatch = segmentText.match(/(\d+)\s*(?:x|\*)\s*(\d+)/i);
+      const setsOfMatch = segmentText.match(/(\d+)\s*sets?\s*(?:of|x|\*)\s*(\d+)\s*(?:s|sec|secs|seconds?)?/i);
+      const starMatch = segmentText.match(/(\d+)\s*(?:x|\*)\s*(\d+)\s*(?:s|sec|secs|seconds?)?/i);
       if (setsOfMatch) {
         sets = parseInt(setsOfMatch[1], 10);
         reps = parseInt(setsOfMatch[2], 10);
@@ -1297,15 +1525,18 @@ Cable pallof Press 90lbs 2 * 12 / side`;
 
     async function saveParsedWorkout() {
       if (!state.parsedRows.length) return;
-      const date = document.getElementById('log-date').value || new Date().toISOString().slice(0, 10);
+      const nowSGT = getNowSGTParts();
+      const dateVal = document.getElementById('log-date').value || nowSGT.date;
+      const timeVal = document.getElementById('log-time').value || nowSGT.time;
+      const sgtDateTimeStr = `${dateVal} ${timeVal}`;
       const day_id = document.getElementById('log-day-select').value;
       const nowStamp = Date.now();
 
       const newLogs = state.parsedRows.map((r, i) => {
         const metrics = calcMetrics(r.sets, r.reps, r.weight_kg, r.weight_mode);
-        return {
-          log_id: `log_${date.replace(/-/g, '')}_${nowStamp}_${i}`,
-          date,
+        return normalizeLogEntry({
+          log_id: `log_${dateVal.replace(/-/g, '')}_${nowStamp}_${i}`,
+          date: sgtDateTimeStr,
           day_id,
           exercise_id: r.exercise_id,
           sets: Number(r.sets) || 0,
@@ -1315,23 +1546,25 @@ Cable pallof Press 90lbs 2 * 12 / side`;
           original_input: r.original_input || '',
           est_1rm_kg: metrics.est_1rm_kg,
           volume_kg: metrics.volume_kg
-        };
+        });
       });
 
       state.logs.push(...newLogs);
-      state.lastSavedSession = { date, day_id, logs: newLogs };
+      state.lastSavedSession = { date: sgtDateTimeStr, day_id, logs: newLogs };
       state.activeDayId = day_id;
       localStorage.setItem(STORAGE_KEYS.ACTIVE_DAY, day_id);
 
       // Cloud Sync or Queue
       const url = localStorage.getItem(STORAGE_KEYS.SYNC_URL);
       const pass = localStorage.getItem(STORAGE_KEYS.SYNC_PASS);
-      let syncMsg = 'Saved locally on device.';
+      let syncMsg = 'Saved locally on device (SGT).';
 
       if (url && pass) {
         const ok = await pushLogsToSheet(newLogs, url, pass);
         if (ok) {
-          syncMsg = 'Synced to Google Sheets & updated locally.';
+          const syncTs = formatSyncTimestampSGT(new Date());
+          localStorage.setItem(STORAGE_KEYS.LAST_SYNC, syncTs);
+          syncMsg = `Synced to Google Sheets at ${syncTs}.`;
         } else {
           state.pendingQueue.push(...newLogs);
           syncMsg = 'Saved locally & queued for Google Sheets sync.';
@@ -1343,15 +1576,16 @@ Cable pallof Press 90lbs 2 * 12 / side`;
       document.getElementById('parsed-review-container').classList.add('hidden');
       document.getElementById('log-raw-text').value = '';
 
-      document.getElementById('post-save-title').textContent = `Saved ${newLogs.length} entries for ${date}!`;
+      document.getElementById('post-save-title').textContent = `Saved ${newLogs.length} entries (${formatSGTDisplay(sgtDateTimeStr, { compact: true })})!`;
       document.getElementById('post-save-sub').textContent = syncMsg;
       document.getElementById('post-save-banner').classList.remove('hidden');
-      showToast('Workout saved!');
+      showToast('Workout saved in SGT!');
     }
 
-    function formatWhoopSummary(date, dayId, logs) {
+    function formatWhoopSummary(dateOrLog, dayId, logs) {
       const dayObj = WORKOUT_DAYS.find(d => d.day_id === dayId);
-      const header = `${date} — ${dayObj ? dayObj.day_label : 'Workout'}`;
+      const dateHeader = formatSGTDisplay(dateOrLog, { includeWeekday: true });
+      const header = `${dateHeader} — ${dayObj ? dayObj.day_label : 'Workout'}`;
       const grouped = [];
       for (const l of logs) {
         let g = grouped.find(x => x.exercise_id === l.exercise_id);
@@ -1364,11 +1598,12 @@ Cable pallof Press 90lbs 2 * 12 / side`;
       const lines = grouped.map(g => {
         const ex = EXERCISE_MAP[g.exercise_id];
         const parts = g.entries.map(e => {
+          const repPart = e.exercise_id === 'forearm_plank' ? `${e.reps}s` : `${e.reps} reps`;
           if (e.weight_mode === 'Bodyweight' || Number(e.weight_kg) === 0) {
-            return `${e.sets} sets x ${e.reps} reps — Bodyweight`;
+            return `${e.sets} sets x ${repPart} — Bodyweight`;
           }
           const unitLbl = e.weight_mode === 'kg/hand' ? 'kg per hand' : 'kg overall';
-          return `${e.sets} sets x ${e.reps} reps — ${e.weight_kg} ${unitLbl}`;
+          return `${e.sets} sets x ${repPart} — ${e.weight_kg} ${unitLbl}`;
         });
         return `• ${ex ? ex.name : g.exercise_id}: ${parts.join('; ')}`;
       });
@@ -1441,29 +1676,29 @@ Cable pallof Press 90lbs 2 * 12 / side`;
       const ex = EXERCISE_MAP[state.graphExerciseId];
       document.getElementById('chart-mode-badge').textContent = ex.weight_mode;
 
-      // Aggregate logs by date
+      // Aggregate logs by Singapore dateKey
       let exLogs = state.logs.filter(l => l.exercise_id === state.graphExerciseId);
       if (state.graphRange !== 'ALL' && exLogs.length) {
         const months = state.graphRange === '1M' ? 1 : (state.graphRange === '3M' ? 3 : 6);
-        const cutoff = new Date();
-        cutoff.setMonth(cutoff.getMonth() - months);
-        const cutoffStr = cutoff.toISOString().slice(0, 10);
-        exLogs = exLogs.filter(l => l.date >= cutoffStr);
+        const nowParts = getNowSGTParts().date.split('-').map(Number);
+        const cutoffDateObj = new Date(Date.UTC(nowParts[0], nowParts[1] - 1 - months, nowParts[2], 4, 0, 0));
+        const cutoffStr = getSGTPartsFromDateObj(cutoffDateObj).date;
+        exLogs = exLogs.filter(l => l.dateKey >= cutoffStr);
       }
 
       const byDate = {};
       for (const l of exLogs) {
-        if (!byDate[l.date]) byDate[l.date] = [];
-        byDate[l.date].push(l);
+        if (!byDate[l.dateKey]) byDate[l.dateKey] = [];
+        byDate[l.dateKey].push(l);
       }
       const dates = Object.keys(byDate).sort();
 
       const series = dates.map(d => {
-        const entries = byDate[d];
+        const entries = byDate[d].sort((a, b) => (b.sortKey || 0) - (a.sortKey || 0));
         const topWeight = Math.max(...entries.map(e => Number(e.weight_kg) || 0));
         const totalVol = round1(entries.reduce((s, e) => s + (Number(e.volume_kg) || 0), 0));
         const max1rm = Math.max(...entries.map(e => Number(e.est_1rm_kg) || 0));
-        return { date: d, entries, topWeight, totalVol, max1rm };
+        return { dateKey: d, latestLog: entries[0], entries, topWeight, totalVol, max1rm };
       });
 
       // KPI Cards
@@ -1477,7 +1712,7 @@ Cable pallof Press 90lbs 2 * 12 / side`;
         document.getElementById('kpi-pr').textContent = best;
         document.getElementById('kpi-pr-sub').textContent = metricUnit;
         document.getElementById('kpi-latest').textContent = latest[valKey];
-        document.getElementById('kpi-latest-sub').textContent = latest.date.slice(5);
+        document.getElementById('kpi-latest-sub').textContent = formatSGTDisplay(latest.latestLog, { compact: true });
       } else {
         document.getElementById('kpi-pr').textContent = '—';
         document.getElementById('kpi-latest').textContent = '—';
@@ -1506,7 +1741,7 @@ Cable pallof Press 90lbs 2 * 12 / side`;
         state.chartInstance = new Chart(ctx, {
           type: 'line',
           data: {
-            labels: series.map(s => s.date.slice(5)),
+            labels: series.map(s => formatShortSGTDate(s.dateKey)),
             datasets: [{
               label: state.graphMetric === 'weight' ? 'Top Weight (kg)' : (state.graphMetric === 'volume' ? 'Total Volume (kg)' : 'Est. 1RM (kg)'),
               data: series.map(s => s[valKey]),
@@ -1529,7 +1764,13 @@ Cable pallof Press 90lbs 2 * 12 / side`;
               tooltip: {
                 backgroundColor: '#0F172A',
                 padding: 10,
-                cornerRadius: 10
+                cornerRadius: 10,
+                callbacks: {
+                  title: (items) => {
+                    const idx = items[0]?.dataIndex;
+                    return idx != null && series[idx] ? formatSGTDisplay(series[idx].latestLog, { compact: true }) : '';
+                  }
+                }
               }
             },
             scales: {
@@ -1546,11 +1787,11 @@ Cable pallof Press 90lbs 2 * 12 / side`;
         breakdownEl.innerHTML = `<p class="text-[12px] text-slate-400 py-2">No sessions logged yet.</p>`;
       } else {
         breakdownEl.innerHTML = [...series].reverse().map(s => {
-          const setsText = s.entries.map(e => `${e.sets}×${e.reps} @ ${formatWeightShort(e.weight_kg, e.weight_mode)}`).join(' · ');
+          const setsText = s.entries.map(formatSetRepsWeight).join(' · ');
           return `
             <div class="py-2.5 flex items-center justify-between gap-2">
               <div>
-                <div class="text-[12.5px] font-bold text-navy">${s.date}</div>
+                <div class="text-[12.5px] font-bold text-navy">${formatSGTDisplay(s.latestLog, { compact: true })}</div>
                 <div class="text-[11.5px] text-slate-500">${setsText}</div>
               </div>
               <div class="text-right shrink-0">
@@ -1636,11 +1877,13 @@ Cable pallof Press 90lbs 2 * 12 / side`;
         const data = await res.json();
         if (data && data.ok && Array.isArray(data.logs)) {
           if (data.logs.length > 0) {
-            state.logs = data.logs;
+            state.logs = data.logs.map(normalizeLogEntry);
             persistLogs();
           }
-          document.getElementById('sync-last-msg').textContent = `Connected! Pulled ${data.logs.length} logs from Workout Tracker DB.`;
-          showToast('Synced with Google Sheets!');
+          const syncTs = formatSyncTimestampSGT(new Date());
+          localStorage.setItem(STORAGE_KEYS.LAST_SYNC, syncTs);
+          document.getElementById('sync-last-msg').textContent = `Last synced: ${syncTs} (${data.logs.length} logs)`;
+          showToast('Synced & converted to SGT!');
           renderHistoryTab();
         } else {
           document.getElementById('sync-last-msg').textContent = `Error: ${data?.error || 'Invalid response'}`;
@@ -1668,35 +1911,57 @@ Cable pallof Press 90lbs 2 * 12 / side`;
       if (ok) {
         const count = state.pendingQueue.length;
         state.pendingQueue = [];
+        const syncTs = formatSyncTimestampSGT(new Date());
+        localStorage.setItem(STORAGE_KEYS.LAST_SYNC, syncTs);
         persistLogs();
+        document.getElementById('sync-last-msg').textContent = `Last synced: ${syncTs}`;
         showToast(`Pushed ${count} queued logs to Sheet!`);
       } else {
         showToast('Push failed — still queued offline');
       }
     }
 
-    function deleteSession(date, dayId) {
-      state.logs = state.logs.filter(l => !(l.date === date && l.day_id === dayId));
+    async function deleteSession(dateKey, dayId) {
+      const toDelete = state.logs.filter(l => l.dateKey === dateKey && l.day_id === dayId);
+      state.logs = state.logs.filter(l => !(l.dateKey === dateKey && l.day_id === dayId));
       persistLogs();
       renderHistoryTab();
-      showToast(`Deleted session (${date})`);
+      showToast(`Deleted session (${formatShortSGTDate(dateKey)})`);
+
+      const url = localStorage.getItem(STORAGE_KEYS.SYNC_URL);
+      const pass = localStorage.getItem(STORAGE_KEYS.SYNC_PASS);
+      if (url && pass && toDelete.length) {
+        for (const item of toDelete) {
+          try {
+            await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ passphrase: pass, action: 'deleteLog', log_id: item.log_id })
+            });
+          } catch (e) {}
+        }
+      }
     }
 
-    function copySessionForWhoop(date, dayId) {
-      const logs = state.logs.filter(l => l.date === date && l.day_id === dayId);
-      copyTextToClipboard(formatWhoopSummary(date, dayId, logs));
+    function copySessionForWhoop(dateKey, dayId) {
+      const logs = state.logs.filter(l => l.dateKey === dateKey && l.day_id === dayId);
+      if (!logs.length) return;
+      const latestLog = [...logs].sort((a, b) => (b.sortKey || 0) - (a.sortKey || 0))[0];
+      copyTextToClipboard(formatWhoopSummary(latestLog, dayId, logs));
     }
 
     function exportJsonBackup() {
+      const nowSGT = getNowSGTParts();
       const payload = {
-        exported_at: new Date().toISOString(),
+        exported_at_sgt: formatSyncTimestampSGT(new Date()),
+        timezone: SGT_TZ,
         logs: state.logs
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `workout-tracker-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `workout-tracker-backup-${nowSGT.date}.json`;
       a.click();
       URL.revokeObjectURL(url);
       showToast('JSON backup downloaded!');
@@ -1705,17 +1970,23 @@ Cable pallof Press 90lbs 2 * 12 / side`;
     function renderHistoryTab() {
       document.getElementById('sync-url-input').value = localStorage.getItem(STORAGE_KEYS.SYNC_URL) || '';
       document.getElementById('sync-pass-input').value = localStorage.getItem(STORAGE_KEYS.SYNC_PASS) || '';
+      const lastSync = localStorage.getItem(STORAGE_KEYS.LAST_SYNC);
+      document.getElementById('sync-last-msg').textContent = lastSync ? `Last synced: ${lastSync}` : 'Last synced: Never';
       updateSyncIndicators();
 
-      // Group logs by date + day_id
+      // Group logs by Singapore dateKey + day_id
       const groups = {};
       for (const l of state.logs) {
-        const key = `${l.date}__${l.day_id}`;
-        if (!groups[key]) groups[key] = { date: l.date, day_id: l.day_id, logs: [] };
+        const key = `${l.dateKey}__${l.day_id}`;
+        if (!groups[key]) groups[key] = { dateKey: l.dateKey, day_id: l.day_id, logs: [], maxSortKey: 0, latestLog: l };
         groups[key].logs.push(l);
+        if ((l.sortKey || 0) >= groups[key].maxSortKey) {
+          groups[key].maxSortKey = l.sortKey || 0;
+          groups[key].latestLog = l;
+        }
       }
 
-      const sortedSessions = Object.values(groups).sort((a, b) => b.date.localeCompare(a.date));
+      const sortedSessions = Object.values(groups).sort((a, b) => b.maxSortKey - a.maxSortKey);
       const container = document.getElementById('history-sessions-list');
 
       if (!sortedSessions.length) {
@@ -1726,29 +1997,35 @@ Cable pallof Press 90lbs 2 * 12 / side`;
       container.innerHTML = sortedSessions.map(s => {
         const dayObj = WORKOUT_DAYS.find(d => d.day_id === s.day_id);
         const totalVol = round1(s.logs.reduce((acc, l) => acc + (Number(l.volume_kg) || 0), 0));
+        const uniqueTimes = new Set(s.logs.map(l => l.timeSGT).filter(Boolean));
+        const showRowTimes = uniqueTimes.size > 1;
+
         return `
           <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 space-y-2.5">
             <div class="flex items-start justify-between gap-2">
               <div>
-                <div class="text-[11px] font-bold text-tealbrand uppercase tracking-wider">${s.date}</div>
-                <h4 class="text-[14px] font-bold text-navy">${dayObj ? dayObj.day_label : s.day_id}</h4>
+                <div class="text-[11px] font-bold text-tealbrand tracking-wide">${formatSGTDisplay(s.latestLog, { includeWeekday: true })}</div>
+                <h4 class="text-[14px] font-bold text-navy mt-0.5">${dayObj ? dayObj.day_label : s.day_id}</h4>
                 <div class="text-[11px] text-slate-500">${s.logs.length} entries · Total Volume: ${totalVol} kg</div>
               </div>
               <div class="flex gap-1.5">
-                <button onclick="copySessionForWhoop('${s.date}', '${s.day_id}')" class="px-2.5 py-1.5 rounded-xl bg-navy text-white text-[11px] font-semibold active:scale-95 transition">
+                <button onclick="copySessionForWhoop('${s.dateKey}', '${s.day_id}')" class="px-2.5 py-1.5 rounded-xl bg-navy text-white text-[11px] font-semibold active:scale-95 transition">
                   Whoop
                 </button>
-                <button onclick="deleteSession('${s.date}', '${s.day_id}')" class="px-2 py-1.5 rounded-xl bg-rose-50 text-rose-600 text-[11px] font-semibold active:scale-95 transition">
+                <button onclick="deleteSession('${s.dateKey}', '${s.day_id}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-600 text-[11px] font-semibold active:scale-95 transition">
                   Del
                 </button>
               </div>
             </div>
-            <div class="bg-slate-50 rounded-xl p-2.5 space-y-1 text-[11.5px] text-slate-700">
+            <div class="bg-slate-50 rounded-xl p-2.5 space-y-1.5 text-[11.5px] text-slate-700">
               ${s.logs.map(l => {
                 const ex = EXERCISE_MAP[l.exercise_id];
-                return `<div class="flex justify-between gap-2">
-                  <span class="truncate font-medium">${ex ? ex.name : l.exercise_id}</span>
-                  <span class="shrink-0 font-bold text-navy">${l.sets}×${l.reps} @ ${formatWeightShort(l.weight_kg, l.weight_mode)}</span>
+                const timeBadge = showRowTimes && l.hasTime && l.timeSGT
+                  ? `<span class="text-[10px] font-semibold text-teal-700 bg-teal-50 px-1.5 py-0.5 rounded-md ml-1">${format12HourTime(l.timeSGT)}</span>`
+                  : '';
+                return `<div class="flex justify-between items-center gap-2">
+                  <span class="truncate font-medium">${ex ? ex.name : l.exercise_id}${timeBadge}</span>
+                  <span class="shrink-0 font-bold text-navy">${formatSetRepsWeight(l)}</span>
                 </div>`;
               }).join('')}
             </div>
@@ -1761,7 +2038,9 @@ Cable pallof Press 90lbs 2 * 12 / side`;
     // =========================================================================
     function initApp() {
       loadState();
-      document.getElementById('log-date').value = new Date().toISOString().slice(0, 10);
+      const nowSGT = getNowSGTParts();
+      document.getElementById('log-date').value = nowSGT.date;
+      document.getElementById('log-time').value = nowSGT.time;
       document.getElementById('log-day-select').innerHTML = WORKOUT_DAYS.map(d =>
         `<option value="${d.day_id}">${d.day_label}</option>`
       ).join('');
