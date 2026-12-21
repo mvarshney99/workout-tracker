@@ -66,17 +66,19 @@
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
     }
-    .svg-diagram {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
     .toast-enter {
       animation: toastSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
     @keyframes toastSlideUp {
       from { opacity: 0; transform: translate(-50%, 16px); }
       to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .guide-drawer {
+      animation: fadeSlideDown 0.18s ease-out forwards;
+    }
+    @keyframes fadeSlideDown {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
     }
   </style>
 </head>
@@ -124,7 +126,7 @@
         </div>
 
         <!-- Exercise Cards List -->
-        <div id="workout-exercises-list" class="space-y-3"></div>
+        <div id="workout-exercises-list" class="space-y-3.5"></div>
       </section>
 
       <!-- ==================== TAB 2: QUICK LOG ==================== -->
@@ -259,7 +261,7 @@
           <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/80 text-center">
             <div class="text-[10.5px] font-semibold uppercase text-slate-400">Latest</div>
             <div id="kpi-latest" class="text-[16px] font-extrabold text-navy mt-0.5">—</div>
-            <div id="kpi-latest-sub" class="text-[10px] text-slate-500 font-medium">—</div>
+            <div id="kpi-latest-sub" class="text-[10px] text-slate-500 font-medium leading-tight">—</div>
           </div>
           <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/80 text-center">
             <div class="text-[10.5px] font-semibold uppercase text-slate-400">Sessions</div>
@@ -330,7 +332,7 @@
           </div>
           <div class="pt-1 border-t border-slate-100 flex flex-col gap-0.5 text-[11px] text-slate-500">
             <p id="sync-last-msg">Last synced: Never</p>
-            <p class="text-[10.5px] font-semibold text-tealbrand">Timezone: Singapore (Asia/Singapore · UTC+8)</p>
+            <p class="text-[10.5px] font-semibold text-tealbrand">Timezone: Singapore (Asia/Singapore · UTC+8 · Sheet date default 8:00 AM SGT)</p>
           </div>
         </div>
 
@@ -391,9 +393,9 @@
     </nav>
   </div>
 
-  <!-- EXERCISE VISUAL RECALL ZOOM MODAL -->
-  <div id="exercise-modal" class="hidden fixed inset-0 z-50 bg-navy/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this) closeExerciseModal()">
-    <div class="bg-white w-full max-w-[460px] rounded-t-3xl sm:rounded-3xl p-5 max-h-[88vh] overflow-y-auto shadow-2xl space-y-4">
+  <!-- EXERCISE FULL-SCREEN ZOOM MODAL -->
+  <div id="exercise-modal" class="hidden fixed inset-0 z-50 bg-navy/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this) closeExerciseModal()">
+    <div class="bg-white w-full max-w-[460px] rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto shadow-2xl space-y-4">
       <div class="flex items-start justify-between gap-3">
         <div>
           <span id="modal-muscle-badge" class="inline-block text-[10.5px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-teal-50 text-tealbrand mb-1"></span>
@@ -403,16 +405,34 @@
         <button onclick="closeExerciseModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold text-lg active:scale-95">×</button>
       </div>
 
-      <div id="modal-svg-container" class="w-full h-52 bg-slate-50 rounded-2xl border border-slate-200/80 p-3 flex items-center justify-center"></div>
+      <!-- Enlarged 3:2 Start -> Finish Visual Strip -->
+      <div id="modal-visual-container" class="relative w-full aspect-[3/2] bg-white rounded-2xl border border-slate-200 overflow-hidden flex items-center justify-center"></div>
 
-      <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200/60">
-        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Form Cue</div>
-        <p id="modal-form-cue" class="text-[13px] text-slate-700 leading-relaxed"></p>
+      <!-- Complete 3-Part Form Guide -->
+      <div class="space-y-2.5">
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/70">
+          <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-navy mb-1 flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-tealbrand"></span>Setup &amp; Execution
+          </div>
+          <p id="modal-setup" class="text-[12.5px] text-slate-700 leading-relaxed"></p>
+        </div>
+        <div class="bg-rose-50/70 rounded-xl p-3 border border-rose-200/60">
+          <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-rose-700 mb-1 flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>Avoid
+          </div>
+          <p id="modal-avoid" class="text-[12.5px] text-rose-900/90 leading-relaxed"></p>
+        </div>
+        <div class="bg-teal-50/70 rounded-xl p-3 border border-teal-200/60">
+          <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-teal-800 mb-1 flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-tealbrand"></span>How to Progress
+          </div>
+          <p id="modal-progress" class="text-[12.5px] text-teal-950/90 leading-relaxed"></p>
+        </div>
       </div>
 
       <div>
         <div class="flex items-center justify-between mb-2">
-          <span class="text-[12px] font-bold uppercase tracking-wider text-slate-500">Recent History</span>
+          <span class="text-[12px] font-bold uppercase tracking-wider text-slate-500">Recent History (SGT)</span>
           <button id="modal-graph-btn" class="text-[12px] font-semibold text-tealbrand">Open in Graphs →</button>
         </div>
         <div id="modal-history-list" class="space-y-1.5"></div>
@@ -425,9 +445,13 @@
 
   <script>
     // =========================================================================
-    // 0. STRICT SINGAPORE TIME (SGT / Asia/Singapore / UTC+8) UTILITY MODULE
+    // 0. SINGAPORE TIME (SGT / Asia/Singapore / UTC+8) ENGINE
+    //    - Date-only Google Sheet rows default to 08:00 (8:00 AM SGT)
+    //    - Exact logged SGT timestamps preserved via log_YYYYMMDD_HHMM_<ms>_<i>
+    //    - Legacy 13-digit epoch log_ids recovered directly into SGT
     // =========================================================================
     const SGT_TZ = 'Asia/Singapore';
+    const DEFAULT_SHEET_TIME_SGT = '08:00';
     const SGT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
     function getSGTPartsFromDateObj(dateObj) {
@@ -451,9 +475,20 @@
       return getSGTPartsFromDateObj(new Date());
     }
 
+    function extractEmbeddedSGTFromLogId(logId) {
+      if (!logId) return null;
+      // Format: log_YYYYMMDD_HHMM_<epochMs>_<idx>
+      const m = String(logId).match(/log_(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})_/);
+      if (!m) return null;
+      return {
+        dateKey: `${m[1]}-${m[2]}-${m[3]}`,
+        timeSGT: `${m[4]}:${m[5]}`
+      };
+    }
+
     function extractEpochMsFromLogId(logId) {
       if (!logId) return null;
-      const m = String(logId).match(/\b(1[6-9]\d{11})\b/) || String(logId).match(/_(\d{13})(?:_|$)/);
+      const m = String(logId).match(/_(\d{13})(?:_|$)/) || String(logId).match(/\b(1[6-9]\d{11})\b/);
       if (!m) return null;
       const ms = Number(m[1]);
       return Number.isFinite(ms) ? ms : null;
@@ -461,72 +496,86 @@
 
     function buildSortKey(dateKey, timeSGT) {
       const d = (dateKey || '1970-01-01').replace(/-/g, '');
-      const t = (timeSGT || '00:00').replace(/:/g, '');
+      const t = (timeSGT || DEFAULT_SHEET_TIME_SGT).replace(/:/g, '');
       return Number(`${d}${t}`);
     }
 
     function normalizeLogDateTimeSGT(rawDate, logId) {
+      // 1. Exact SGT date + time embedded in log_id (survives Google Sheets round-trip!)
+      const embedded = extractEmbeddedSGTFromLogId(logId);
+      if (embedded) {
+        return {
+          date: `${embedded.dateKey} ${embedded.timeSGT}`,
+          dateKey: embedded.dateKey,
+          timeSGT: embedded.timeSGT,
+          hasTime: true,
+          sortKey: buildSortKey(embedded.dateKey, embedded.timeSGT)
+        };
+      }
+
+      // 2. Legacy 13-digit epoch ms inside log_id (e.g., Dec 20 logs -> 10:09 AM SGT)
       const epochMs = extractEpochMsFromLogId(logId);
+      if (epochMs) {
+        const ep = getSGTPartsFromDateObj(new Date(epochMs));
+        return {
+          date: `${ep.date} ${ep.time}`,
+          dateKey: ep.date,
+          timeSGT: ep.time,
+          hasTime: true,
+          sortKey: buildSortKey(ep.date, ep.time)
+        };
+      }
+
+      // 3. Parse rawDate / timestamp
       let dateKey = '';
-      let timeSGT = '';
-      let hasTime = false;
+      let timeSGT = DEFAULT_SHEET_TIME_SGT;
 
       if (typeof rawDate === 'number' && Number.isFinite(rawDate)) {
         const p = getSGTPartsFromDateObj(new Date(rawDate));
         dateKey = p.date;
-        timeSGT = p.time;
-        hasTime = true;
+        timeSGT = p.time === '00:00' ? DEFAULT_SHEET_TIME_SGT : p.time;
       } else {
         const str = String(rawDate || '').trim();
 
-        // Case 1: Plain YYYY-MM-DD HH:mm (already SGT)
+        // Plain YYYY-MM-DD HH:mm (already SGT)
         const ymdHm = str.match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})(?::\d{2})?$/);
-        // Case 2: Plain YYYY-MM-DD (date-only)
+        // Plain YYYY-MM-DD (date-only from Sheet)
         const ymdOnly = str.match(/^(\d{4}-\d{2}-\d{2})$/);
-        // Case 3: Exact midnight GMT/UTC from Google Sheets date-only cell
-        const isMidnightISO = /^\d{4}-\d{2}-\d{2}T00:00:00(?:\.000)?Z$/i.test(str);
+        // Midnight UTC ISO from GMT Sheet (e.g., 2026-12-19T00:00:00.000Z)
+        const isMidnightUTC = /^(\d{4}-\d{2}-\d{2})T00:00:00(?:\.000)?Z$/i.test(str);
+        // Midnight SGT stored as UTC ISO (e.g., 2026-12-18T16:00:00.000Z -> 2026-12-19 00:00 SGT)
+        const isMidnightSGTasUTC = /^\d{4}-\d{2}-\d{2}T16:00:00(?:\.000)?Z$/i.test(str);
+        // GMT Date string at 00:00:00
         const isMidnightGMT = /00:00:00\s*GMT\+0000/i.test(str);
 
         if (ymdHm) {
           dateKey = ymdHm[1];
-          timeSGT = ymdHm[2];
-          hasTime = true;
+          timeSGT = ymdHm[2] === '00:00' ? DEFAULT_SHEET_TIME_SGT : ymdHm[2];
         } else if (ymdOnly) {
           dateKey = ymdOnly[1];
-          if (epochMs) {
-            const ep = getSGTPartsFromDateObj(new Date(epochMs));
-            if (ep.date === dateKey) {
-              timeSGT = ep.time;
-              hasTime = true;
-            }
-          }
-        } else if (isMidnightISO || isMidnightGMT) {
-          if (epochMs) {
-            const ep = getSGTPartsFromDateObj(new Date(epochMs));
-            dateKey = ep.date;
-            timeSGT = ep.time;
-            hasTime = true;
-          } else if (isMidnightISO) {
-            dateKey = str.slice(0, 10);
-            hasTime = false;
-          } else {
-            const parsed = new Date(str);
-            if (!isNaN(parsed.getTime())) {
-              // Keep exact UTC calendar date for midnight GMT date-only cells
-              const y = parsed.getUTCFullYear();
-              const mo = String(parsed.getUTCMonth() + 1).padStart(2, '0');
-              const da = String(parsed.getUTCDate()).padStart(2, '0');
-              dateKey = `${y}-${mo}-${da}`;
-              hasTime = false;
-            }
+          timeSGT = DEFAULT_SHEET_TIME_SGT;
+        } else if (isMidnightUTC) {
+          dateKey = str.slice(0, 10);
+          timeSGT = DEFAULT_SHEET_TIME_SGT;
+        } else if (isMidnightSGTasUTC) {
+          const p = getSGTPartsFromDateObj(new Date(str));
+          dateKey = p.date;
+          timeSGT = DEFAULT_SHEET_TIME_SGT;
+        } else if (isMidnightGMT) {
+          const parsed = new Date(str);
+          if (!isNaN(parsed.getTime())) {
+            const y = parsed.getUTCFullYear();
+            const mo = String(parsed.getUTCMonth() + 1).padStart(2, '0');
+            const da = String(parsed.getUTCDate()).padStart(2, '0');
+            dateKey = `${y}-${mo}-${da}`;
+            timeSGT = DEFAULT_SHEET_TIME_SGT;
           }
         } else if (str) {
           const parsed = new Date(str);
           if (!isNaN(parsed.getTime())) {
             const p = getSGTPartsFromDateObj(parsed);
             dateKey = p.date;
-            timeSGT = p.time;
-            hasTime = true;
+            timeSGT = p.time === '00:00' ? DEFAULT_SHEET_TIME_SGT : p.time;
           }
         }
       }
@@ -535,32 +584,31 @@
         const now = getNowSGTParts();
         dateKey = now.date;
         timeSGT = now.time;
-        hasTime = true;
       }
 
       return {
-        date: hasTime ? `${dateKey} ${timeSGT}` : dateKey,
+        date: `${dateKey} ${timeSGT}`,
         dateKey,
-        timeSGT: hasTime ? timeSGT : '',
-        hasTime,
-        sortKey: buildSortKey(dateKey, hasTime ? timeSGT : '00:00')
+        timeSGT,
+        hasTime: true,
+        sortKey: buildSortKey(dateKey, timeSGT)
       };
     }
 
     function normalizeLogEntry(item) {
-      const dt = normalizeLogDateTimeSGT(item.date, item.log_id);
+      const dt = normalizeLogDateTimeSGT(item.date || item.timestamp, item.log_id);
       return {
         ...item,
         date: dt.date,
         dateKey: dt.dateKey,
         timeSGT: dt.timeSGT,
-        hasTime: dt.hasTime,
+        hasTime: true,
         sortKey: dt.sortKey
       };
     }
 
     function format12HourTime(hhmm) {
-      if (!hhmm || !hhmm.includes(':')) return '';
+      if (!hhmm || !hhmm.includes(':')) return '8:00 AM';
       const [hStr, mStr] = hhmm.split(':');
       let h = parseInt(hStr, 10);
       const ampm = h >= 12 ? 'PM' : 'AM';
@@ -571,7 +619,6 @@
 
     function getSGTWeekday(dateKey) {
       const [y, m, d] = dateKey.split('-').map(Number);
-      // Noon SGT avoids any DST/boundary ambiguity
       const dt = new Date(Date.UTC(y, m - 1, d, 4, 0, 0));
       return new Intl.DateTimeFormat('en-GB', { timeZone: SGT_TZ, weekday: 'short' }).format(dt);
     }
@@ -590,12 +637,9 @@
       const monStr = SGT_MONTHS[m - 1] || '';
       const weekdayPrefix = includeWeekday ? `${getSGTWeekday(dt.dateKey)}, ` : '';
       const baseDate = `${weekdayPrefix}${dayNum} ${monStr} ${y}`;
+      const t12 = format12HourTime(dt.timeSGT || DEFAULT_SHEET_TIME_SGT);
 
-      if (dt.hasTime && dt.timeSGT) {
-        const t12 = format12HourTime(dt.timeSGT);
-        return compact ? `${baseDate}, ${t12} SGT` : `${baseDate} · ${t12} SGT`;
-      }
-      return `${baseDate} (SGT)`;
+      return compact ? `${baseDate}, ${t12} SGT` : `${baseDate} · ${t12} SGT`;
     }
 
     function formatShortSGTDate(dateKey) {
@@ -686,34 +730,289 @@
     ];
 
     const EXERCISES = [
-      { exercise_id: 'flat_db_bench', name: 'Flat Dumbbell Bench Press', muscle_group: 'Chest', weight_mode: 'kg/hand', image_file: 'flat_db_bench.jpg', form_cue: 'Retract shoulder blades into bench, tuck elbows at 45°, lower 2-3s to chest level.', aliases: ['flat dumbbell bench press', 'flat db bench', 'flat bench press', 'flat db press'] },
-      { exercise_id: 'incline_db_bench', name: 'Incline Dumbbell Bench Press (30°)', muscle_group: 'Chest', weight_mode: 'kg/hand', image_file: 'incline_db_bench.jpg', form_cue: 'Set bench to 30°, pause 1s at bottom stretch, drive smoothly up without shoulder shrug.', aliases: ['incline dumbbell bench press', 'incline db bench', 'incline bench 30', 'incline dumbbell bench press 30'] },
-      { exercise_id: 'lat_pulldown', name: 'Lat Pulldowns', muscle_group: 'Back', weight_mode: 'kg total', image_file: 'lat_pulldown.jpg', form_cue: 'Depress shoulder blades first, drive elbows down toward hips, pause 1s at upper chest without swinging back.', aliases: ['lat pulldowns', 'lat pulldown', 'latitude pull down', 'lat pull down', 'wide grip lat pulldown'] },
-      { exercise_id: 'seated_rows', name: 'Seated Rows', muscle_group: 'Back', weight_mode: 'kg total', image_file: 'seated_rows.jpg', form_cue: 'Sit tall with chest proud, allow blades to glide forward slightly, then row to lower ribs and squeeze.', aliases: ['seated rows', 'seated cable row', 'cable row', 'seated row'] },
-      { exercise_id: 'bicep_777', name: '7-7-7 Exercise', muscle_group: 'Biceps', weight_mode: 'kg total', image_file: 'bicep_777.jpg', form_cue: '7 bottom-half + 7 top-half + 7 full-range reps per set. Pin elbows to ribs; eliminate body swing.', aliases: ['7-7-7 exercise', '777', '7-7-7', '21s', 'bicep 7-7-7'] },
-      { exercise_id: 'incline_bicep_curls', name: 'Incline Bicep Curls', muscle_group: 'Biceps', weight_mode: 'kg/hand', image_file: 'incline_bicep_curls.jpg', form_cue: 'Let arms hang vertically behind torso on incline bench; keep upper arms locked and twist pinkies up at top.', aliases: ['incline bicep curls', 'incline biceps curls', 'incline db curls', 'incline curl'] },
-      { exercise_id: 'hammer_curls_db', name: 'Hammer Curls (Dumbbells)', muscle_group: 'Biceps', weight_mode: 'kg/hand', image_file: 'hammer_curls_db.jpg', form_cue: 'Neutral palms-in grip; curl with elbows locked at sides and lower slowly over 2 full seconds.', aliases: ['hammer curls', 'db hammer curls', 'dumbbell hammer curls', 'hammer curl'] },
-      { exercise_id: 'tricep_pushdowns', name: 'Tricep Pushdowns', muscle_group: 'Triceps', weight_mode: 'kg total', image_file: 'tricep_pushdowns.jpg', form_cue: 'Lock elbows firmly at sides so only forearms move; spread rope apart at full straight-arm lockout.', aliases: ['tricep pushdowns', 'triceps push down', 'tricep push down', 'rope pushdown', 'cable pushdowns'] },
-      { exercise_id: 'spider_curls', name: 'Spider Curls (Barbell)', muscle_group: 'Biceps', weight_mode: 'kg total', image_file: 'spider_curls.jpg', form_cue: 'Lie chest-down on incline bench with arms hanging straight down; keep elbows motionless and squeeze 1s at top.', aliases: ['spider curls', 'spider curls with barbell', 'barbell spider curls', 'spider curl'] },
-      { exercise_id: 'hammer_curls_rope', name: 'Hammer Curls with Rope', muscle_group: 'Biceps', weight_mode: 'kg total', image_file: 'hammer_curls_rope.jpg', form_cue: 'Low cable pulley with rope, thumbs pointing up; curl to shoulders and pull rope ends slightly apart at peak.', aliases: ['hammer curls with rope', 'rope hammer curls', 'cable hammer curls', 'hammer rope curls'] },
-      { exercise_id: 'overhead_tricep_ext', name: 'Overhead Tricep Extension', muscle_group: 'Triceps', weight_mode: 'kg total', image_file: 'overhead_tricep_ext.jpg', form_cue: 'Face away from cable stack, hinge slightly forward, let rope stretch arms behind head before extending forward.', aliases: ['overhead tricep extension', 'overhead triceps extension', 'cable overhead tricep', 'overhead extension'] },
-      { exercise_id: 'leg_extensions', name: 'Leg Extensions', muscle_group: 'Legs', weight_mode: 'kg total', image_file: 'leg_extensions.jpg', form_cue: 'Align knee joint with machine pivot, pull into seat via handles, and hold a 1s quad squeeze at lockout.', aliases: ['leg extensions', 'leg extension', 'quad extension'] },
-      { exercise_id: 'seated_leg_curls', name: 'Seated Leg Curls', muscle_group: 'Legs', weight_mode: 'kg total', image_file: 'seated_leg_curls.jpg', form_cue: 'Keep hips pressed firmly into pad with toes pulled up; lower weight slowly over 2-3 seconds.', aliases: ['seated leg curls', 'leg curls', 'seated hamstring curl', 'leg curl'] },
-      { exercise_id: 'leg_press', name: 'Leg Press', muscle_group: 'Legs', weight_mode: 'kg total', image_file: 'leg_press.jpg', form_cue: 'Feet shoulder-width; lower sled deeply without tailbone curling off pad; drive through mid-foot without hard knee lockout.', aliases: ['leg press', 'sled leg press', '45 leg press'] },
-      { exercise_id: 'goblet_squats', name: 'Goblet Squats', muscle_group: 'Legs', weight_mode: 'kg total', image_file: 'goblet_squats.jpg', form_cue: 'Hold dumbbell vertically against sternum, brace core, sit hips between knees with upright chest; pause 1s at bottom.', aliases: ['goblet squats', 'goblet squat', 'db goblet squat'] },
-      { exercise_id: 'overhead_barbell_press', name: 'Overhead Barbell Shoulder Press', muscle_group: 'Shoulders', weight_mode: 'kg total', image_file: 'overhead_barbell_press.jpg', form_cue: 'Squeeze glutes and abs to lock lower back neutral; press bar straight overhead and push head slightly forward at top.', aliases: ['overhead barbell shoulder press', 'overhead barbell press', 'barbell ohp', 'ohp', 'shoulder press'] },
-      { exercise_id: 'lateral_raises', name: 'Seated Lateral Raises', muscle_group: 'Shoulders', weight_mode: 'kg/hand', image_file: 'lateral_raises.jpg', form_cue: 'Raise arms ~20° forward in scapular plane leading with elbows; stop at shoulder height with zero hip swing.', aliases: ['lateral raises', 'seated lateral raises', 'lateral raise', 'side raises', 'db lateral raise'] },
-      { exercise_id: 'kneeling_cable_crunch', name: 'Kneeling Cable Crunches', muscle_group: 'Abs', weight_mode: 'kg total', image_file: 'kneeling_cable_crunch.jpg', form_cue: 'Hold rope by ears, hips locked over knees; exhale sharply and curl ribs down toward pelvis without sitting back.', aliases: ['kneeling cable crunches', 'kneeling cable crunch', 'cable crunches', 'cable crunch'] },
-      { exercise_id: 'hanging_knee_raises', name: 'Hanging Knee Raises', muscle_group: 'Abs', weight_mode: 'Bodyweight', image_file: 'hanging_knee_raises.jpg', form_cue: 'Engage lats to prevent swing; tuck knees up and curl pelvis slightly upward at top; lower slowly over 2-3s.', aliases: ['hanging knee raises', 'hanging knee raise', 'captain chair knee raises', 'knee raises'] },
-      { exercise_id: 'cable_pallof_press', name: 'Cable Pallof Press', muscle_group: 'Abs', weight_mode: 'kg total', image_file: 'cable_pallof_press.jpg', form_cue: 'Stand sideways to chest-height pulley; press straight out, pause 1s resisting twist with ribs stacked over hips.', aliases: ['cable pallof press', 'pallof press', 'cable pallof'] },
-      { exercise_id: 'forearm_plank', name: 'Forearm Plank / Rollouts', muscle_group: 'Abs', weight_mode: 'Bodyweight', image_file: 'forearm_plank.jpg', form_cue: 'Elbows under shoulders, glutes squeezed, pelvis tucked so lower back never sags; upgrade to Ab Wheel Rollouts at 3x60s.', aliases: ['forearm plank', 'plank', 'ab wheel rollouts', 'stability ball rollouts', 'rollouts'] },
-      { exercise_id: 'cable_woodchoppers', name: 'Cable Woodchoppers (High-to-Low)', muscle_group: 'Abs', weight_mode: 'kg total', image_file: 'cable_woodchoppers.jpg', form_cue: 'Set cable high; pivot slightly on back foot and chop diagonally across torso with mostly straight arms; control return.', aliases: ['cable woodchoppers', 'woodchoppers', 'high to low woodchopper', 'cable woodchopper'] },
-      { exercise_id: 'dead_bugs', name: 'Dead Bugs (Slow Tempo)', muscle_group: 'Abs', weight_mode: 'Bodyweight', image_file: 'dead_bugs.jpg', form_cue: 'Press lower back flat into floor with zero gap; extend opposite arm and leg over a slow 3s exhale.', aliases: ['dead bugs', 'dead bug', 'slow tempo dead bugs'] }
+      {
+        exercise_id: 'flat_db_bench',
+        name: 'Flat Dumbbell Bench Press',
+        muscle_group: 'Chest',
+        weight_mode: 'kg/hand',
+        image_file: 'flat_db_bench.jpg',
+        form_cue: 'Retract shoulder blades into bench, tuck elbows at 45°, lower 2-3s to chest level.',
+        setup: 'Plant feet flat, squeeze shoulder blades together into the flat bench, and stack wrists over elbows. Lower dumbbells slowly (2–3s) to chest height with elbows ~45° from torso, then press smoothly up.',
+        avoid: 'Flaring elbows out to 90° (strains front shoulders), bouncing dumbbells off the chest, or lifting hips off the bench.',
+        progress: 'Cleared 2×15 @ 12.5 kg/hand cleanly—move up to 15 kg/hand, drop back to 12 reps, and rebuild to 15.',
+        aliases: ['flat dumbbell bench press', 'flat db bench', 'flat bench press', 'flat db press']
+      },
+      {
+        exercise_id: 'incline_db_bench',
+        name: 'Incline Dumbbell Bench Press (30°)',
+        muscle_group: 'Chest',
+        weight_mode: 'kg/hand',
+        image_file: 'incline_db_bench.jpg',
+        form_cue: 'Set bench to 30°, pause 1s at bottom stretch, drive smoothly up without shoulder shrug.',
+        setup: 'Set bench 1–2 notches up (~30°) to target upper chest. Keep upper back glued to pad, lower dumbbells to outer upper chest for a 1s stretch pause, then drive up.',
+        avoid: 'Setting bench too steep (45°+ shifts load to front delts) or shrugging shoulders toward ears at lockout.',
+        progress: 'Once all working sets hit 12–15 clean reps with a 1s bottom pause, bump up +2.5 kg per dumbbell and drop back to 12 reps.',
+        aliases: ['incline dumbbell bench press', 'incline db bench', 'incline bench 30', 'incline dumbbell bench press 30']
+      },
+      {
+        exercise_id: 'lat_pulldown',
+        name: 'Lat Pulldowns',
+        muscle_group: 'Back',
+        weight_mode: 'kg total',
+        image_file: 'lat_pulldown.jpg',
+        form_cue: 'Depress shoulder blades first, drive elbows down toward hips, pause 1s at upper chest.',
+        setup: 'Grip slightly wider than shoulders, lock thighs under pad. Pull shoulder blades down first, then drive elbows down toward hips until bar reaches upper chest; pause 1s and control the stretch up.',
+        avoid: 'Swinging torso way back for momentum, shrugging shoulders up, or pulling with biceps instead of elbows.',
+        progress: 'Work up to holding 22.7 kg (50 lbs) across all 4×12 sets cleanly (replacing drop sets) before moving down one pin.',
+        aliases: ['lat pulldowns', 'lat pulldown', 'latitude pull down', 'lat pull down', 'wide grip lat pulldown']
+      },
+      {
+        exercise_id: 'seated_rows',
+        name: 'Seated Rows',
+        muscle_group: 'Back',
+        weight_mode: 'kg total',
+        image_file: 'seated_rows.jpg',
+        form_cue: 'Sit tall with chest proud, allow blades to glide forward slightly, row to lower ribs and squeeze.',
+        setup: 'Brace feet firmly with slight knee bend and upright torso. Let shoulder blades protract slightly for a mid-back stretch, then pull handle to lower ribs squeezing blades together for 1s.',
+        avoid: 'Rounding the lower back forward or leaning far backward like a rowing machine to heave heavy weight.',
+        progress: 'Once 2×12–15 feels rock-solid with a 1s squeeze at the ribs, step up 1 cable pin and rebuild from 12 reps.',
+        aliases: ['seated rows', 'seated cable row', 'cable row', 'seated row']
+      },
+      {
+        exercise_id: 'bicep_777',
+        name: '7-7-7 Exercise',
+        muscle_group: 'Biceps',
+        weight_mode: 'kg total',
+        image_file: 'bicep_777.jpg',
+        form_cue: '7 bottom-half + 7 top-half + 7 full-range reps continuously; pin elbows strictly to ribs.',
+        setup: 'Stand tall holding barbell/EZ-bar with shoulder-width underhand grip. Perform 7 reps from bottom to 90°, 7 reps from 90° to top, then 7 full-range reps continuously (21 reps/set).',
+        avoid: 'Swinging hips/lower back to survive the final 7 full reps or letting elbows drift far forward.',
+        progress: 'Keep weight moderate and master zero body swing across both 21-rep sets before adding +2.5 kg to the bar.',
+        aliases: ['7-7-7 exercise', '777', '7-7-7', '21s', 'bicep 7-7-7']
+      },
+      {
+        exercise_id: 'incline_bicep_curls',
+        name: 'Incline Bicep Curls',
+        muscle_group: 'Biceps',
+        weight_mode: 'kg/hand',
+        image_file: 'incline_bicep_curls.jpg',
+        form_cue: 'Let arms hang vertically behind torso on incline bench; keep upper arms locked and twist pinkies up.',
+        setup: 'Set bench to 45°, rest head and upper back against pad, and let arms hang straight down behind torso for a deep long-head stretch. Curl smoothly while supinating (pinkies up) at top.',
+        avoid: 'Pulling elbows forward during the curl (turns it into a standard curl and loses the deep stretch) or dropping weights fast.',
+        progress: 'Stay at 8 kg/hand until 2×14–15 reps feel strict with a 2–3s lowering tempo, then test 10 kg/hand at 10–12 reps.',
+        aliases: ['incline bicep curls', 'incline biceps curls', 'incline db curls', 'incline curl']
+      },
+      {
+        exercise_id: 'hammer_curls_db',
+        name: 'Hammer Curls (Dumbbells)',
+        muscle_group: 'Biceps',
+        weight_mode: 'kg/hand',
+        image_file: 'hammer_curls_db.jpg',
+        form_cue: 'Neutral palms-in grip; curl with elbows locked at sides and lower slowly over 2 full seconds.',
+        setup: 'Stand tall holding dumbbells with thumbs pointing forward (neutral grip). Keep elbows pinned to ribs, curl toward front shoulders, squeeze brachialis/forearms, and lower over 2–3s.',
+        avoid: 'Using shoulder momentum or swinging dumbbells across the chest instead of straight up.',
+        progress: 'Build cleanly from 2×12 to 2×15 with strict 2–3s eccentrics, then step up one dumbbell pair.',
+        aliases: ['hammer curls', 'db hammer curls', 'dumbbell hammer curls', 'hammer curl']
+      },
+      {
+        exercise_id: 'tricep_pushdowns',
+        name: 'Tricep Pushdowns',
+        muscle_group: 'Triceps',
+        weight_mode: 'kg total',
+        image_file: 'tricep_pushdowns.jpg',
+        form_cue: 'Lock elbows firmly at sides so only forearms move; spread rope apart at full straight-arm lockout.',
+        setup: 'Face high pulley with slight forward hinge and core braced. Pin elbows tight to ribs, press down to full straight-arm lockout, and flare rope ends apart for a 1s tricep squeeze.',
+        avoid: 'Letting elbows flare out or travel upward past 90° on the return, or leaning body weight over the rope.',
+        progress: 'Cleared 3×15 @ 22.7 kg (50 lbs)—bump up 1 cable pin (~27.2 kg / 60 lbs) and rebuild from 12 reps.',
+        aliases: ['tricep pushdowns', 'triceps push down', 'tricep push down', 'rope pushdown', 'cable pushdowns']
+      },
+      {
+        exercise_id: 'spider_curls',
+        name: 'Spider Curls (Barbell)',
+        muscle_group: 'Biceps',
+        weight_mode: 'kg total',
+        image_file: 'spider_curls.jpg',
+        form_cue: 'Lie chest-down on incline bench with arms hanging straight down; squeeze 1s at top.',
+        setup: 'Position chest flush against a 45° incline bench so arms hang vertically straight toward the floor. Curl barbell upward toward chin while keeping upper arms completely vertical.',
+        avoid: 'Pulling elbows back toward your ribs (kills peak tension) or lifting chest off the bench pad.',
+        progress: 'Already hit 2×15 @ 15 kg—test 17.5 kg next session for 2×12 while keeping elbows completely motionless.',
+        aliases: ['spider curls', 'spider curls with barbell', 'barbell spider curls', 'spider curl']
+      },
+      {
+        exercise_id: 'hammer_curls_rope',
+        name: 'Hammer Curls with Rope',
+        muscle_group: 'Biceps',
+        weight_mode: 'kg total',
+        image_file: 'hammer_curls_rope.jpg',
+        form_cue: 'Low cable pulley with rope, thumbs up; curl to shoulders and pull rope ends slightly apart at peak.',
+        setup: 'Stand facing low pulley holding rope in neutral grip. Keep elbows tucked to ribs for constant cable tension, curl up to shoulders, and gently separate rope ends at top contraction.',
+        avoid: 'Leaning backward to finish reps or letting cable yank arms down quickly on the negative.',
+        progress: 'Build from 2×12 to 2×15 @ 22.7 kg (50 lbs) with slow 2–3s lowering before stepping up 1 cable pin.',
+        aliases: ['hammer curls with rope', 'rope hammer curls', 'cable hammer curls', 'hammer rope curls']
+      },
+      {
+        exercise_id: 'overhead_tricep_ext',
+        name: 'Overhead Tricep Extension',
+        muscle_group: 'Triceps',
+        weight_mode: 'kg total',
+        image_file: 'overhead_tricep_ext.jpg',
+        form_cue: 'Face away from cable stack, hinge slightly forward, let rope stretch arms behind head before extending.',
+        setup: 'Set pulley around waist/chest height, step forward in staggered stance facing away, lean torso ~20° forward. Let elbows bend deeply behind head for a full long-head stretch, then extend forward to lockout.',
+        avoid: 'Flaring elbows wide outward or arching the lower back instead of bracing abs.',
+        progress: 'Hold 22.7 kg (50 lbs) and build from 2×12 to 2×15 with a full deep stretch behind the head before adding 1 pin.',
+        aliases: ['overhead tricep extension', 'overhead triceps extension', 'cable overhead tricep', 'overhead extension']
+      },
+      {
+        exercise_id: 'leg_extensions',
+        name: 'Leg Extensions',
+        muscle_group: 'Legs',
+        weight_mode: 'kg total',
+        image_file: 'leg_extensions.jpg',
+        form_cue: 'Align knee joint with machine pivot, pull into seat via handles, hold a 1s quad squeeze at lockout.',
+        setup: 'Adjust backrest so knees align cleanly with the machine pivot and shin pad rests just above ankles. Grip side handles tightly to anchor hips, extend fully, hold 1s at top, and lower in 2–3s.',
+        avoid: 'Kicking the weight up fast with momentum or letting hips lift off the seat pad.',
+        progress: 'Hit 3×15 @ 40.8 kg (90 lbs) on Dec 20—step up 1 pin (~45.4 kg / 100 lbs) and rebuild from 12 strict reps.',
+        aliases: ['leg extensions', 'leg extension', 'quad extension']
+      },
+      {
+        exercise_id: 'seated_leg_curls',
+        name: 'Seated Leg Curls',
+        muscle_group: 'Legs',
+        weight_mode: 'kg total',
+        image_file: 'seated_leg_curls.jpg',
+        form_cue: 'Keep hips pressed firmly into pad with toes pulled up; lower weight slowly over 2-3 seconds.',
+        setup: 'Lock lap pad snugly over thighs, align knees with machine pivot, dorsiflex toes toward shins. Pull heels smoothly under seat to peak hamstring squeeze and return over a strict 3s count.',
+        avoid: 'Arching lower back off the backrest or letting the weight stack slam back down between reps.',
+        progress: 'Cleared 3×15 @ 40.8 kg (90 lbs)—bump up 1 pin (~45.4 kg / 100 lbs) and drop back to 12 controlled reps.',
+        aliases: ['seated leg curls', 'leg curls', 'seated hamstring curl', 'leg curl']
+      },
+      {
+        exercise_id: 'leg_press',
+        name: 'Leg Press',
+        muscle_group: 'Legs',
+        weight_mode: 'kg total',
+        image_file: 'leg_press.jpg',
+        form_cue: 'Feet shoulder-width; lower sled deeply without tailbone curling off pad; drive through mid-foot.',
+        setup: 'Place feet shoulder-width in the middle of the sled with toes slightly out. Lower sled deeply until thighs approach ribs while keeping glutes/lower back glued flat, then drive through mid-foot.',
+        avoid: 'Letting tailbone curl/peel off the seat at the bottom (butt wink) or snapping knees into hyper-extended hard lockout.',
+        progress: 'Hit 3×15 @ 49.9 kg (110 lbs) on Dec 20—bump up to ~54.4–59 kg (120–130 lbs) and rebuild from 12 reps.',
+        aliases: ['leg press', 'sled leg press', '45 leg press']
+      },
+      {
+        exercise_id: 'goblet_squats',
+        name: 'Goblet Squats',
+        muscle_group: 'Legs',
+        weight_mode: 'kg total',
+        image_file: 'goblet_squats.jpg',
+        form_cue: 'Hold dumbbell vertically against sternum, brace core, sit hips between knees; pause 1s at bottom.',
+        setup: 'Cup one dumbbell vertically tight against your chest, feet slightly wider than shoulder-width. Brace abs, sit hips straight down between knees with upright torso, pause 1s at bottom, and drive up.',
+        avoid: 'Letting knees cave inward, heels lifting off the floor, or chest collapsing forward over thighs.',
+        progress: 'Work back to 20–22.5 kg for 2×12–15 with a clean 1s bottom pause before moving to 24–25 kg.',
+        aliases: ['goblet squats', 'goblet squat', 'db goblet squat']
+      },
+      {
+        exercise_id: 'overhead_barbell_press',
+        name: 'Overhead Barbell Shoulder Press',
+        muscle_group: 'Shoulders',
+        weight_mode: 'kg total',
+        image_file: 'overhead_barbell_press.jpg',
+        form_cue: 'Squeeze glutes and abs to lock lower back neutral; press bar straight overhead and push head slightly forward.',
+        setup: "Grip barbell just outside shoulders with forearms vertical under bar. Brace abs and squeeze glutes hard, press bar straight up past chin, and push head gently 'through the window' at lockout.",
+        avoid: 'Excessive lower-back arching (turns it into an incline press) or flaring elbows far behind the bar.',
+        progress: 'Cleared 3×15 @ 17.5 kg on Dec 20—step up to 20 kg for 3×10–12 with strict braced posture.',
+        aliases: ['overhead barbell shoulder press', 'overhead barbell press', 'barbell ohp', 'ohp', 'shoulder press']
+      },
+      {
+        exercise_id: 'lateral_raises',
+        name: 'Seated Lateral Raises',
+        muscle_group: 'Shoulders',
+        weight_mode: 'kg/hand',
+        image_file: 'lateral_raises.jpg',
+        form_cue: 'Raise arms ~20° forward in scapular plane leading with elbows; stop at shoulder height.',
+        setup: 'Sit tall at edge of bench with shoulders depressed away from ears. Raise dumbbells ~20° forward of your sides leading with elbows until parallel to floor; pause briefly and lower over 2–3s.',
+        avoid: 'Shrugging upper traps, swinging torso back to heave heavy dumbbells, or lifting wrists higher than elbows.',
+        progress: 'Hit 3×15 @ 9 kg/hand on Dec 20—test 10 kg/hand for 3×12 with zero torso swing.',
+        aliases: ['lateral raises', 'seated lateral raises', 'lateral raise', 'side raises', 'db lateral raise']
+      },
+      {
+        exercise_id: 'kneeling_cable_crunch',
+        name: 'Kneeling Cable Crunches',
+        muscle_group: 'Abs',
+        weight_mode: 'kg total',
+        image_file: 'kneeling_cable_crunch.jpg',
+        form_cue: 'Hold rope by ears, hips locked over knees; exhale sharply and curl ribs down toward pelvis.',
+        setup: 'Kneel upright facing high cable stack holding rope beside temples/ears. Lock hips directly over knees, exhale sharply, and flex spine by curling ribs downward toward your pelvis.',
+        avoid: 'Sitting hips back toward heels (hip hinging instead of spinal flexion) or pulling rope down with arms.',
+        progress: 'Cleared 3×15 @ 40.8 kg (90 lbs)—bump up 1 cable pin and rebuild from 12 crisp, slow reps.',
+        aliases: ['kneeling cable crunches', 'kneeling cable crunch', 'cable crunches', 'cable crunch']
+      },
+      {
+        exercise_id: 'hanging_knee_raises',
+        name: 'Hanging Knee Raises',
+        muscle_group: 'Abs',
+        weight_mode: 'Bodyweight',
+        image_file: 'hanging_knee_raises.jpg',
+        form_cue: 'Engage lats to stop swing; tuck knees up and curl pelvis slightly upward at top; lower slowly 2-3s.',
+        setup: "Grip pull-up bar (or captain's chair) and actively pull shoulders down to stabilize torso. Exhale as you tuck knees high and curl tailbone slightly upward at peak, then lower slowly over 2–3s.",
+        avoid: 'Swinging legs with momentum or stopping at 90° without curling the pelvis (only trains hip flexors).',
+        progress: 'Build from 3×12 to 3×15 with a strict 3s lowering phase, then graduate to Straight-Leg Raises.',
+        aliases: ['hanging knee raises', 'hanging knee raise', 'captain chair knee raises', 'knee raises']
+      },
+      {
+        exercise_id: 'cable_pallof_press',
+        name: 'Cable Pallof Press',
+        muscle_group: 'Abs',
+        weight_mode: 'kg total',
+        image_file: 'cable_pallof_press.jpg',
+        form_cue: 'Stand sideways to chest-height pulley; press straight out, pause 1s resisting twist with ribs stacked.',
+        setup: 'Stand perpendicular to chest-height pulley in athletic half-squat stance, handle against sternum. Exhale and press straight forward to full arm extension, pausing 1–2s while resisting rotation.',
+        avoid: 'Leaning torso away from the stack to counterbalance heavy weight, twisting hips, or shrugging shoulders.',
+        progress: 'Keep ribs stacked strictly over hips (verify pulley ratio); add a 2-second hold at full extension before raising weight.',
+        aliases: ['cable pallof press', 'pallof press', 'cable pallof']
+      },
+      {
+        exercise_id: 'forearm_plank',
+        name: 'Forearm Plank / Rollouts',
+        muscle_group: 'Abs',
+        weight_mode: 'Bodyweight',
+        image_file: 'forearm_plank.jpg',
+        form_cue: 'Elbows under shoulders, glutes squeezed, pelvis tucked so lower back never sags.',
+        setup: 'Stack elbows directly beneath shoulders, press forearms firmly into floor, squeeze glutes, and posteriorly tuck pelvis slightly while breathing calmly through your nose.',
+        avoid: 'Letting hips sag toward the floor (lower-back strain), piking hips up high, or holding your breath.',
+        progress: 'Build steadily from 3×35s toward 3×60s with rock-solid tension, then upgrade to Ab Wheel Rollouts (3×8–12).',
+        aliases: ['forearm plank', 'plank', 'ab wheel rollouts', 'stability ball rollouts', 'rollouts']
+      },
+      {
+        exercise_id: 'cable_woodchoppers',
+        name: 'Cable Woodchoppers (High-to-Low)',
+        muscle_group: 'Abs',
+        weight_mode: 'kg total',
+        image_file: 'cable_woodchoppers.jpg',
+        form_cue: 'Set cable high; pivot slightly on back foot and chop diagonally across torso with mostly straight arms.',
+        setup: 'Set pulley above head height, stand sideways gripping handle with both hands. Keep arms mostly straight, pivot back foot gently, and rotate ribcage diagonally down toward opposite hip; control return.',
+        avoid: 'Pulling with bent arms instead of rotating through the obliques, or letting cable yank torso back fast.',
+        progress: 'Hit 3×15/side @ 22.7 kg (50 lbs) on Dec 20—step up 1 cable pin and drop back to 12/side.',
+        aliases: ['cable woodchoppers', 'woodchoppers', 'high to low woodchopper', 'cable woodchopper']
+      },
+      {
+        exercise_id: 'dead_bugs',
+        name: 'Dead Bugs (Slow Tempo)',
+        muscle_group: 'Abs',
+        weight_mode: 'Bodyweight',
+        image_file: 'dead_bugs.jpg',
+        form_cue: 'Press lower back flat into floor with zero gap; extend opposite arm and leg over a slow 3s exhale.',
+        setup: 'Lie flat on back with arms pointing straight to ceiling and knees bent 90° over hips. Press lower back completely flat into mat, then slowly extend opposite arm and leg low above floor during a 3s exhale.',
+        avoid: 'Letting lower back arch off the mat (immediately shorten leg extension range if gap appears) or rushing reps.',
+        progress: 'Add a 2-second pause at full extension on every rep, or hold light 2–3 kg dumbbells to level up.',
+        aliases: ['dead bugs', 'dead bug', 'slow tempo dead bugs']
+      }
     ];
 
     const EXERCISE_MAP = Object.fromEntries(EXERCISES.map(e => [e.exercise_id, e]));
 
-    // All 34 Pre-Seeded Historical Logs (Dec 2, Dec 16, Dec 19, Dec 20, 2026 — SGT)
+    // All 34 Pre-Seeded Historical Logs
+    // Dec 2, Dec 16, Dec 19 -> date-only -> default cleanly to 8:00 AM SGT
+    // Dec 20 -> exact 13-digit epoch ms (1797732568995) -> recovers exact 10:09 AM SGT
     const INITIAL_LOGS = [
       { log_id: 'log_20261202_01', date: '2026-12-02', day_id: 'wed_lower_1', exercise_id: 'leg_extensions', sets: 3, reps: 15, weight_kg: 31.75, weight_mode: 'kg total', original_input: '31.75 Kg overall 3x15', est_1rm_kg: 47.6, volume_kg: 1428.8 },
       { log_id: 'log_20261202_02', date: '2026-12-02', day_id: 'wed_lower_1', exercise_id: 'seated_leg_curls', sets: 3, reps: 15, weight_kg: 31.75, weight_mode: 'kg total', original_input: '31.75 Kg overall 3x15', est_1rm_kg: 47.6, volume_kg: 1428.8 },
@@ -734,24 +1033,24 @@
       { log_id: 'log_20261216_10', date: '2026-12-16', day_id: 'wed_lower_1', exercise_id: 'hanging_knee_raises', sets: 3, reps: 12, weight_kg: 0.0, weight_mode: 'Bodyweight', original_input: '3 * 12 Bodyweight', est_1rm_kg: 0.0, volume_kg: 0.0 },
       { log_id: 'log_20261216_11', date: '2026-12-16', day_id: 'wed_lower_1', exercise_id: 'cable_pallof_press', sets: 2, reps: 12, weight_kg: 40.8, weight_mode: 'kg total', original_input: '90 lbs 2 * 12 / side', est_1rm_kg: 57.1, volume_kg: 979.2 },
 
-      { log_id: 'log_20261219_01', date: '2026-12-19 11:07', day_id: 'fri_upper_2', exercise_id: 'flat_db_bench', sets: 2, reps: 15, weight_kg: 12.5, weight_mode: 'kg/hand', original_input: '12.5 kg per hand 2 sets of 15', est_1rm_kg: 18.8, volume_kg: 750.0 },
-      { log_id: 'log_20261219_02', date: '2026-12-19 11:07', day_id: 'fri_upper_2', exercise_id: 'incline_db_bench', sets: 2, reps: 15, weight_kg: 12.5, weight_mode: 'kg/hand', original_input: '12.5 kg per hand 2 sets of 15', est_1rm_kg: 18.8, volume_kg: 750.0 },
-      { log_id: 'log_20261219_03', date: '2026-12-19 11:07', day_id: 'fri_upper_2', exercise_id: 'lat_pulldown', sets: 2, reps: 12, weight_kg: 22.7, weight_mode: 'kg total', original_input: '50 lbs 2 sets of 12', est_1rm_kg: 31.8, volume_kg: 544.8 },
-      { log_id: 'log_20261219_04', date: '2026-12-19 11:07', day_id: 'fri_upper_2', exercise_id: 'lat_pulldown', sets: 2, reps: 15, weight_kg: 18.1, weight_mode: 'kg total', original_input: '40 lbs 2 sets of 15', est_1rm_kg: 27.2, volume_kg: 543.0 },
-      { log_id: 'log_20261219_05', date: '2026-12-19 11:07', day_id: 'fri_upper_2', exercise_id: 'spider_curls', sets: 2, reps: 15, weight_kg: 15.0, weight_mode: 'kg total', original_input: '15kg barbell 2 sets of 15', est_1rm_kg: 22.5, volume_kg: 450.0 },
-      { log_id: 'log_20261219_06', date: '2026-12-19 11:07', day_id: 'fri_upper_2', exercise_id: 'incline_bicep_curls', sets: 2, reps: 12, weight_kg: 8.0, weight_mode: 'kg/hand', original_input: '8 kg per hand 2 sets of 12', est_1rm_kg: 11.2, volume_kg: 384.0 },
-      { log_id: 'log_20261219_07', date: '2026-12-19 11:07', day_id: 'fri_upper_2', exercise_id: 'hammer_curls_rope', sets: 2, reps: 12, weight_kg: 22.7, weight_mode: 'kg total', original_input: '50 lbs 2 sets of 12', est_1rm_kg: 31.8, volume_kg: 544.8 },
-      { log_id: 'log_20261219_08', date: '2026-12-19 11:07', day_id: 'fri_upper_2', exercise_id: 'tricep_pushdowns', sets: 3, reps: 15, weight_kg: 22.7, weight_mode: 'kg total', original_input: '50 lbs 3 sets of 15', est_1rm_kg: 34.1, volume_kg: 1021.5 },
-      { log_id: 'log_20261219_09', date: '2026-12-19 11:07', day_id: 'fri_upper_2', exercise_id: 'overhead_tricep_ext', sets: 2, reps: 12, weight_kg: 22.7, weight_mode: 'kg total', original_input: '50 lbs 2 sets of 12', est_1rm_kg: 31.8, volume_kg: 544.8 },
+      { log_id: 'log_20261219_01', date: '2026-12-19', day_id: 'fri_upper_2', exercise_id: 'flat_db_bench', sets: 2, reps: 15, weight_kg: 12.5, weight_mode: 'kg/hand', original_input: '12.5 kg per hand 2 sets of 15', est_1rm_kg: 18.8, volume_kg: 750.0 },
+      { log_id: 'log_20261219_02', date: '2026-12-19', day_id: 'fri_upper_2', exercise_id: 'incline_db_bench', sets: 2, reps: 15, weight_kg: 12.5, weight_mode: 'kg/hand', original_input: '12.5 kg per hand 2 sets of 15', est_1rm_kg: 18.8, volume_kg: 750.0 },
+      { log_id: 'log_20261219_03', date: '2026-12-19', day_id: 'fri_upper_2', exercise_id: 'lat_pulldown', sets: 2, reps: 12, weight_kg: 22.7, weight_mode: 'kg total', original_input: '50 lbs 2 sets of 12', est_1rm_kg: 31.8, volume_kg: 544.8 },
+      { log_id: 'log_20261219_04', date: '2026-12-19', day_id: 'fri_upper_2', exercise_id: 'lat_pulldown', sets: 2, reps: 15, weight_kg: 18.1, weight_mode: 'kg total', original_input: '40 lbs 2 sets of 15', est_1rm_kg: 27.2, volume_kg: 543.0 },
+      { log_id: 'log_20261219_05', date: '2026-12-19', day_id: 'fri_upper_2', exercise_id: 'spider_curls', sets: 2, reps: 15, weight_kg: 15.0, weight_mode: 'kg total', original_input: '15kg barbell 2 sets of 15', est_1rm_kg: 22.5, volume_kg: 450.0 },
+      { log_id: 'log_20261219_06', date: '2026-12-19', day_id: 'fri_upper_2', exercise_id: 'incline_bicep_curls', sets: 2, reps: 12, weight_kg: 8.0, weight_mode: 'kg/hand', original_input: '8 kg per hand 2 sets of 12', est_1rm_kg: 11.2, volume_kg: 384.0 },
+      { log_id: 'log_20261219_07', date: '2026-12-19', day_id: 'fri_upper_2', exercise_id: 'hammer_curls_rope', sets: 2, reps: 12, weight_kg: 22.7, weight_mode: 'kg total', original_input: '50 lbs 2 sets of 12', est_1rm_kg: 31.8, volume_kg: 544.8 },
+      { log_id: 'log_20261219_08', date: '2026-12-19', day_id: 'fri_upper_2', exercise_id: 'tricep_pushdowns', sets: 3, reps: 15, weight_kg: 22.7, weight_mode: 'kg total', original_input: '50 lbs 3 sets of 15', est_1rm_kg: 34.1, volume_kg: 1021.5 },
+      { log_id: 'log_20261219_09', date: '2026-12-19', day_id: 'fri_upper_2', exercise_id: 'overhead_tricep_ext', sets: 2, reps: 12, weight_kg: 22.7, weight_mode: 'kg total', original_input: '50 lbs 2 sets of 12', est_1rm_kg: 31.8, volume_kg: 544.8 },
 
-      { log_id: 'log_20261220_01', date: '2026-12-20 10:09', day_id: 'sat_lower_2', exercise_id: 'leg_extensions', sets: 3, reps: 15, weight_kg: 40.8, weight_mode: 'kg total', original_input: '90 lbs 3 * 15', est_1rm_kg: 61.2, volume_kg: 1836.0 },
-      { log_id: 'log_20261220_02', date: '2026-12-20 10:09', day_id: 'sat_lower_2', exercise_id: 'seated_leg_curls', sets: 3, reps: 15, weight_kg: 40.8, weight_mode: 'kg total', original_input: '90 lbs 3 * 15', est_1rm_kg: 61.2, volume_kg: 1836.0 },
-      { log_id: 'log_20261220_03', date: '2026-12-20 10:09', day_id: 'sat_lower_2', exercise_id: 'leg_press', sets: 3, reps: 15, weight_kg: 49.9, weight_mode: 'kg total', original_input: '110 lbs 3 * 15', est_1rm_kg: 74.9, volume_kg: 2245.5 },
-      { log_id: 'log_20261220_04', date: '2026-12-20 10:09', day_id: 'sat_lower_2', exercise_id: 'overhead_barbell_press', sets: 3, reps: 15, weight_kg: 17.5, weight_mode: 'kg total', original_input: '17.5 kg 3 * 15', est_1rm_kg: 26.3, volume_kg: 787.5 },
-      { log_id: 'log_20261220_05', date: '2026-12-20 10:09', day_id: 'sat_lower_2', exercise_id: 'lateral_raises', sets: 3, reps: 15, weight_kg: 9.0, weight_mode: 'kg/hand', original_input: '9 kg per hand 3 * 15', est_1rm_kg: 13.5, volume_kg: 810.0 },
-      { log_id: 'log_20261220_06', date: '2026-12-20 10:09', day_id: 'sat_lower_2', exercise_id: 'forearm_plank', sets: 3, reps: 35, weight_kg: 0.0, weight_mode: 'Bodyweight', original_input: '3 * 35 seconds Bodyweight', est_1rm_kg: 0.0, volume_kg: 0.0 },
-      { log_id: 'log_20261220_07', date: '2026-12-20 10:09', day_id: 'sat_lower_2', exercise_id: 'cable_woodchoppers', sets: 3, reps: 15, weight_kg: 22.7, weight_mode: 'kg total', original_input: '50 lbs 3 * 15', est_1rm_kg: 34.1, volume_kg: 1021.5 },
-      { log_id: 'log_20261220_08', date: '2026-12-20 10:09', day_id: 'sat_lower_2', exercise_id: 'dead_bugs', sets: 2, reps: 15, weight_kg: 0.0, weight_mode: 'Bodyweight', original_input: '2 * 15 Bodyweight', est_1rm_kg: 0.0, volume_kg: 0.0 }
+      { log_id: 'log_20261220_1797732568995_0', date: '2026-12-20', day_id: 'sat_lower_2', exercise_id: 'leg_extensions', sets: 3, reps: 15, weight_kg: 40.8, weight_mode: 'kg total', original_input: '90 lbs 3 * 15', est_1rm_kg: 61.2, volume_kg: 1836.0 },
+      { log_id: 'log_20261220_1797732568995_1', date: '2026-12-20', day_id: 'sat_lower_2', exercise_id: 'seated_leg_curls', sets: 3, reps: 15, weight_kg: 40.8, weight_mode: 'kg total', original_input: '90 lbs 3 * 15', est_1rm_kg: 61.2, volume_kg: 1836.0 },
+      { log_id: 'log_20261220_1797732568995_2', date: '2026-12-20', day_id: 'sat_lower_2', exercise_id: 'leg_press', sets: 3, reps: 15, weight_kg: 49.9, weight_mode: 'kg total', original_input: '110 lbs 3 * 15', est_1rm_kg: 74.9, volume_kg: 2245.5 },
+      { log_id: 'log_20261220_1797732568995_3', date: '2026-12-20', day_id: 'sat_lower_2', exercise_id: 'overhead_barbell_press', sets: 3, reps: 15, weight_kg: 17.5, weight_mode: 'kg total', original_input: '17.5 kg 3 * 15', est_1rm_kg: 26.3, volume_kg: 787.5 },
+      { log_id: 'log_20261220_1797732568995_4', date: '2026-12-20', day_id: 'sat_lower_2', exercise_id: 'lateral_raises', sets: 3, reps: 15, weight_kg: 9.0, weight_mode: 'kg/hand', original_input: '9 kg per hand 3 * 15', est_1rm_kg: 13.5, volume_kg: 810.0 },
+      { log_id: 'log_20261220_1797732568995_5', date: '2026-12-20', day_id: 'sat_lower_2', exercise_id: 'forearm_plank', sets: 3, reps: 35, weight_kg: 0.0, weight_mode: 'Bodyweight', original_input: '3 * 35 seconds Bodyweight', est_1rm_kg: 0.0, volume_kg: 0.0 },
+      { log_id: 'log_20261220_1797732568995_6', date: '2026-12-20', day_id: 'sat_lower_2', exercise_id: 'cable_woodchoppers', sets: 3, reps: 15, weight_kg: 22.7, weight_mode: 'kg total', original_input: '50 lbs 3 * 15', est_1rm_kg: 34.1, volume_kg: 1021.5 },
+      { log_id: 'log_20261220_1797732568995_7', date: '2026-12-20', day_id: 'sat_lower_2', exercise_id: 'dead_bugs', sets: 2, reps: 15, weight_kg: 0.0, weight_mode: 'Bodyweight', original_input: '2 * 15 Bodyweight', est_1rm_kg: 0.0, volume_kg: 0.0 }
     ];
 
     // =========================================================================
@@ -760,6 +1059,7 @@
     let state = {
       activeTab: 'workouts',
       activeDayId: localStorage.getItem(STORAGE_KEYS.ACTIVE_DAY) || 'tue_upper_1',
+      expandedGuides: {},
       logs: [],
       pendingQueue: [],
       parsedRows: [],
@@ -793,241 +1093,64 @@
     }
 
     // =========================================================================
-    // 3. CUSTOM INLINE SVG VISUAL RECALL DIAGRAMS (ALL 23 EXERCISES)
+    // 3. IMAGE FALLBACK HELPER (NATURAL 3:2 START -> FINISH STRIP)
     // =========================================================================
-    function getExerciseSVG(exId) {
-      const m = EXERCISE_MAP[exId]?.muscle_group || 'Chest';
-      const accent = m === 'Abs' ? '#EA580C' : (m === 'Legs' ? '#0D9488' : (m === 'Shoulders' ? '#D97706' : '#0284C7'));
-      const base = '#1E293B';
-      const equip = '#64748B';
-      const arrow = '#0D9488';
+    function handleExerciseImageError(imgEl, imageFile, muscleGroup) {
+      const parent = imgEl.parentElement;
+      if (!parent) return;
+      imgEl.style.display = 'none';
+      const fallback = parent.querySelector('.img-fallback');
+      if (fallback) fallback.classList.remove('hidden');
+    }
 
-      const diagrams = {
-        flat_db_bench: `
-          <rect x="18" y="62" width="64" height="7" rx="3" fill="${equip}"/>
-          <line x1="28" y1="69" x2="28" y2="82" stroke="${equip}" stroke-width="4" stroke-linecap="round"/>
-          <line x1="72" y1="69" x2="72" y2="82" stroke="${equip}" stroke-width="4" stroke-linecap="round"/>
-          <circle cx="28" cy="54" r="6" fill="${base}"/>
-          <line x1="34" y1="57" x2="66" y2="57" stroke="${accent}" stroke-width="7" stroke-linecap="round"/>
-          <line x1="66" y1="57" x2="82" y2="75" stroke="${base}" stroke-width="5" stroke-linecap="round"/>
-          <line x1="46" y1="55" x2="46" y2="28" stroke="${base}" stroke-width="4.5" stroke-linecap="round"/>
-          <rect x="38" y="22" width="16" height="6" rx="2" fill="${accent}"/>
-          <path d="M58 42 V24 M54 28 L58 24 L62 28" stroke="${arrow}" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-        `,
-        incline_db_bench: `
-          <line x1="22" y1="74" x2="78" y2="74" stroke="${equip}" stroke-width="3" stroke-linecap="round"/>
-          <line x1="26" y1="50" x2="56" y2="66" stroke="${equip}" stroke-width="6" stroke-linecap="round"/>
-          <circle cx="30" cy="40" r="6" fill="${base}"/>
-          <line x1="34" y1="46" x2="56" y2="60" stroke="${accent}" stroke-width="7" stroke-linecap="round"/>
-          <line x1="56" y1="60" x2="76" y2="72" stroke="${base}" stroke-width="5" stroke-linecap="round"/>
-          <line x1="42" y1="50" x2="44" y2="24" stroke="${base}" stroke-width="4.5" stroke-linecap="round"/>
-          <rect x="36" y="18" width="16" height="6" rx="2" fill="${accent}"/>
-          <text x="64" y="34" font-size="11" font-weight="800" fill="${arrow}">30°</text>
-          <path d="M56 42 V24 M52 28 L56 24 L60 28" stroke="${arrow}" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-        `,
-        lat_pulldown: `
-          <line x1="16" y1="14" x2="84" y2="14" stroke="${equip}" stroke-width="3"/>
-          <line x1="50" y1="14" x2="50" y2="28" stroke="${equip}" stroke-width="2" stroke-dasharray="3,2"/>
-          <line x1="28" y1="28" x2="72" y2="28" stroke="${base}" stroke-width="4" stroke-linecap="round"/>
-          <circle cx="50" cy="44" r="6" fill="${base}"/>
-          <path d="M40 52 L60 52 L56 72 L44 72 Z" fill="${accent}"/>
-          <line x1="40" y1="52" x2="32" y2="30" stroke="${base}" stroke-width="4" stroke-linecap="round"/>
-          <line x1="60" y1="52" x2="68" y2="30" stroke="${base}" stroke-width="4" stroke-linecap="round"/>
-          <rect x="36" y="72" width="28" height="6" rx="2" fill="${equip}"/>
-          <path d="M22 34 V52 M18 48 L22 52 L26 48" stroke="${arrow}" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-        `,
-        seated_rows: `
-          <rect x="14" y="20" width="8" height="60" rx="2" fill="${equip}"/>
-          <line x1="22" y1="52" x2="48" y2="52" stroke="${equip}" stroke-width="2" stroke-dasharray="3,2"/>
-          <circle cx="64" cy="34" r="6" fill="${base}"/>
-          <line x1="64" y1="41" x2="64" y2="66" stroke="${accent}" stroke-width="7" stroke-linecap="round"/>
-          <line x1="64" y1="66" x2="32" y2="70" stroke="${base}" stroke-width="5" stroke-linecap="round"/>
-          <line x1="64" y1="46" x2="48" y2="52" stroke="${base}" stroke-width="4.5" stroke-linecap="round"/>
-          <rect x="44" y="47" width="6" height="10" rx="2" fill="${accent}"/>
-          <path d="M36 40 H54 M50 36 L54 40 L50 44" stroke="${arrow}" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-        `,
-        bicep_777: `
-          <circle cx="44" cy="22" r="6" fill="${base}"/>
-          <line x1="44" y1="29" x2="44" y2="58" stroke="${base}" stroke-width="6" stroke-linecap="round"/>
-          <line x1="44" y1="58" x2="38" y2="82" stroke="${base}" stroke-width="5" stroke-linecap="round"/>
-          <line x1="44" y1="58" x2="50" y2="82" stroke="${base}" stroke-width="5" stroke-linecap="round"/>
-          <path d="M44 34 L44 50 L62 42" stroke="${accent}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-          <circle cx="64" cy="41" r="4.5" fill="${equip}"/>
-          <text x="60" y="26" font-size="11" font-weight="800" fill="${arrow}">7·7·7</text>
-          <path d="M68 54 A16 16 0 0 0 68 32" stroke="${arrow}" stroke-width="2.2" fill="none"/>
-        `,
-        incline_bicep_curls: `
-          <line x1="28" y1="42" x2="56" y2="66" stroke="${equip}" stroke-width="6" stroke-linecap="round"/>
-          <line x1="56" y1="66" x2="72" y2="66" stroke="${equip}" stroke-width="6" stroke-linecap="round"/>
-          <circle cx="32" cy="31" r="6" fill="${base}"/>
-          <line x1="36" y1="38" x2="56" y2="58" stroke="${base}" stroke-width="6" stroke-linecap="round"/>
-          <line x1="56" y1="58" x2="72" y2="78" stroke="${base}" stroke-width="5" stroke-linecap="round"/>
-          <path d="M40 42 L34 62 L48 56" stroke="${accent}" stroke-width="4.5" fill="none" stroke-linecap="round"/>
-          <circle cx="50" cy="55" r="4.5" fill="${accent}"/>
-          <path d="M44 70 A14 14 0 0 0 58 60" stroke="${arrow}" stroke-width="2.2" fill="none"/>
-        `,
-        hammer_curls_db: `
-          <circle cx="42" cy="22" r="6" fill="${base}"/>
-          <line x1="42" y1="29" x2="42" y2="58" stroke="${base}" stroke-width="6" stroke-linecap="round"/>
-          <line x1="42" y1="58" x2="36" y2="82" stroke="${base}" stroke-width="5" stroke-linecap="round"/>
-          <line x1="42" y1="58" x2="48" y2="82" stroke="${base}" stroke-width="5" stroke-linecap="round"/>
-          <path d="M42 35 L44 52 L60 40" stroke="${accent}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-          <rect x="58" y="32" width="6" height="14" rx="2" fill="${equip}"/>
-          <path d="M70 54 V34 M66 38 L70 34 L74 38" stroke="${arrow}" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-        `,
-        tricep_pushdowns: `
-          <rect x="74" y="14" width="8" height="68" rx="2" fill="${equip}"/>
-          <line x1="74" y1="22" x2="54" y2="48" stroke="${equip}" stroke-width="2" stroke-dasharray="3,2"/>
-          <circle cx="38" cy="24" r="6" fill="${base}"/>
-          <line x1="38" y1="31" x2="38" y2="58" stroke="${base}" stroke-width="6" stroke-linecap="round"/>
-          <line x1="38" y1="58" x2="34" y2="82" stroke="${base}" stroke-width="5" stroke-linecap="round"/>
-          <line x1="38" y1="58" x2="44" y2="82" stroke="${base}" stroke-width="5" stroke-linecap="round"/>
-          <path d="M38 35 L44 48 L56 58" stroke="${accent}" stroke-width="5" fill="none" stroke-linecap="round"/>
-          <path d="M62 46 V64 M58 60 L62 64 L66 60" stroke="${arrow}" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-        `,
-        spider_curls: `
-          <line x1="26" y1="68" x2="58" y2="40" stroke="${equip}" stroke-width="6" stroke-linecap="round"/>
-          <line x1="30" y1="68" x2="30" y2="82" stroke="${equip}" stroke-width="4"/>
-          <line x1="56" y1="44" x2="56" y2="82" stroke="${equip}" stroke-width="4"/>
-          <circle cx="62" cy="30" r="6" fill="${base}"/>
-          <line x1="56" y1="36" x2="34" y2="56" stroke="${base}" stroke-width="6" stroke-linecap="round"/>
-          <path d="M56 38 L62 60 L72 50" stroke="${accent}" stroke-width="4.5" fill="none" stroke-linecap="round"/>
-          <circle cx="74" cy="49" r="4.5" fill="${equip}"/>
-          <path d="M76 64 A12 12 0 0 0 80 48" stroke="${arrow}" stroke-width="2.2" fill="none"/>
-        `,
-        hammer_curls_rope: `
-          <rect x="76" y="18" width="8" height="64" rx="2" fill="${equip}"/>
-          <line x1="76" y1="74" x2="56" y2="48" stroke="${equip}" stroke-width="2" stroke-dasharray="3,2"/>
-          <circle cx="36" cy="24" r="6" fill="${base}"/>
-          <line x1="36" y1="31" x2="36" y2="58" stroke="${base}" stroke-width="6" stroke-linecap="round"/>
-          <line x1="36" y1="58" x2="32" y2="82" stroke="${base}" stroke-width="5" stroke-linecap="round"/>
-          <line x1="36" y1="58" x2="42" y2="82" stroke="${base}" stroke-width="5" stroke-linecap="round"/>
-          <path d="M36 36 L40 52 L56 44" stroke="${accent}" stroke-width="5" fill="none" stroke-linecap="round"/>
-          <path d="M56 36 V24 M52 28 L56 24 L60 28" stroke="${arrow}" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-        `,
-        overhead_tricep_ext: `
-          <rect x="16" y="16" width="8" height="66" rx="2" fill="${equip}"/>
-          <line x1="24" y1="32" x2="52" y2="24" stroke="${equip}" stroke-width="2" stroke-dasharray="3,2"/>
-          <circle cx="56" cy="34" r="6" fill="${base}"/>
-          <line x1="54" y1="41" x2="48" y2="62" stroke="${base}" stroke-width="6" stroke-linecap="round"/>
-          <line x1="48" y1="62" x2="40" y2="82" stroke="${base}" stroke-width="5" stroke-linecap="round"/>
-          <line x1="48" y1="62" x2="60" y2="82" stroke="${base}" stroke-width="5" stroke-linecap="round"/>
-          <path d="M54 42 L48 24 L68 22" stroke="${accent}" stroke-width="5" fill="none" stroke-linecap="round"/>
-          <path d="M62 14 H78 M74 10 L78 14 L74 18" stroke="${arrow}" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-        `,
-        leg_extensions: `
-          <path d="M24 30 V60 H56" stroke="${equip}" stroke-width="6" fill="none" stroke-linecap="round"/>
-          <circle cx="34" cy="32" r="6" fill="${base}"/>
-          <line x1="34" y1="39" x2="34" y2="56" stroke="${base}" stroke-width="6" stroke-linecap="round"/>
-          <line x1="34" y1="56" x2="54" y2="56" stroke="${accent}" stroke-width="6" stroke-linecap="round"/>
-          <line x1="54" y1="56" x2="76" y2="54" stroke="${accent}" stroke-width="5" stroke-linecap="round"/>
-          <circle cx="76" cy="56" r="5" fill="${equip}"/>
-          <path d="M68 72 A18 18 0 0 0 80 56" stroke="${arrow}" stroke-width="2.5" fill="none"/>
-        `,
-        seated_leg_curls: `
-          <path d="M24 30 V60 H56" stroke="${equip}" stroke-width="6" fill="none" stroke-linecap="round"/>
-          <circle cx="34" cy="32" r="6" fill="${base}"/>
-          <line x1="34" y1="39" x2="34" y2="56" stroke="${base}" stroke-width="6" stroke-linecap="round"/>
-          <line x1="34" y1="56" x2="56" y2="56" stroke="${accent}" stroke-width="6" stroke-linecap="round"/>
-          <line x1="56" y1="56" x2="48" y2="78" stroke="${accent}" stroke-width="5" stroke-linecap="round"/>
-          <circle cx="52" cy="74" r="5" fill="${equip}"/>
-          <path d="M72 64 A18 18 0 0 1 56 80" stroke="${arrow}" stroke-width="2.5" fill="none"/>
-        `,
-        leg_press: `
-          <line x1="18" y1="68" x2="46" y2="76" stroke="${equip}" stroke-width="6" stroke-linecap="round"/>
-          <line x1="66" y1="22" x2="80" y2="42" stroke="${equip}" stroke-width="6" stroke-linecap="round"/>
-          <circle cx="24" cy="54" r="6" fill="${base}"/>
-          <line x1="28" y1="60" x2="46" y2="70" stroke="${base}" stroke-width="6" stroke-linecap="round"/>
-          <path d="M46 70 L54 48 L72 34" stroke="${accent}" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M56 30 L70 20 M64 19 L70 20 L69 26" stroke="${arrow}" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-        `,
-        goblet_squats: `
-          <circle cx="48" cy="28" r="6" fill="${base}"/>
-          <line x1="48" y1="35" x2="44" y2="56" stroke="${base}" stroke-width="6" stroke-linecap="round"/>
-          <path d="M44 56 L62 60 L54 82" stroke="${accent}" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-          <rect x="54" y="36" width="8" height="12" rx="2" fill="${equip}"/>
-          <line x1="48" y1="40" x2="56" y2="42" stroke="${base}" stroke-width="4" stroke-linecap="round"/>
-          <path d="M26 42 V64 M22 60 L26 64 L30 60" stroke="${arrow}" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-        `,
-        overhead_barbell_press: `
-          <circle cx="50" cy="36" r="6" fill="${base}"/>
-          <line x1="50" y1="43" x2="50" y2="64" stroke="${base}" stroke-width="6" stroke-linecap="round"/>
-          <line x1="50" y1="64" x2="43" y2="84" stroke="${base}" stroke-width="5" stroke-linecap="round"/>
-          <line x1="50" y1="64" x2="57" y2="84" stroke="${base}" stroke-width="5" stroke-linecap="round"/>
-          <line x1="36" y1="44" x2="34" y2="18" stroke="${accent}" stroke-width="4.5" stroke-linecap="round"/>
-          <line x1="64" y1="44" x2="66" y2="18" stroke="${accent}" stroke-width="4.5" stroke-linecap="round"/>
-          <line x1="22" y1="18" x2="78" y2="18" stroke="${equip}" stroke-width="4" stroke-linecap="round"/>
-          <path d="M82 34 V18 M78 22 L82 18 L86 22" stroke="${arrow}" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-        `,
-        lateral_raises: `
-          <circle cx="50" cy="24" r="6" fill="${base}"/>
-          <line x1="50" y1="31" x2="50" y2="62" stroke="${base}" stroke-width="6" stroke-linecap="round"/>
-          <line x1="38" y1="64" x2="62" y2="64" stroke="${equip}" stroke-width="5" stroke-linecap="round"/>
-          <line x1="50" y1="36" x2="22" y2="38" stroke="${accent}" stroke-width="4.5" stroke-linecap="round"/>
-          <line x1="50" y1="36" x2="78" y2="38" stroke="${accent}" stroke-width="4.5" stroke-linecap="round"/>
-          <circle cx="19" cy="38" r="4" fill="${equip}"/>
-          <circle cx="81" cy="38" r="4" fill="${equip}"/>
-          <path d="M22 54 A16 16 0 0 1 20 42" stroke="${arrow}" stroke-width="2.2" fill="none"/>
-          <path d="M78 54 A16 16 0 0 0 80 42" stroke="${arrow}" stroke-width="2.2" fill="none"/>
-        `,
-        kneeling_cable_crunch: `
-          <rect x="76" y="14" width="8" height="68" rx="2" fill="${equip}"/>
-          <line x1="76" y1="22" x2="52" y2="42" stroke="${equip}" stroke-width="2" stroke-dasharray="3,2"/>
-          <line x1="24" y1="78" x2="64" y2="78" stroke="${equip}" stroke-width="3" stroke-linecap="round"/>
-          <path d="M36 76 L38 58 Q48 48 54 58" stroke="${accent}" stroke-width="6" fill="none" stroke-linecap="round"/>
-          <circle cx="58" cy="54" r="5.5" fill="${base}"/>
-          <path d="M46 66 L56 72 M52 73 L56 72 L55 68" stroke="${arrow}" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-        `,
-        hanging_knee_raises: `
-          <line x1="22" y1="14" x2="78" y2="14" stroke="${equip}" stroke-width="4" stroke-linecap="round"/>
-          <line x1="42" y1="14" x2="44" y2="34" stroke="${base}" stroke-width="4" stroke-linecap="round"/>
-          <line x1="58" y1="14" x2="56" y2="34" stroke="${base}" stroke-width="4" stroke-linecap="round"/>
-          <circle cx="50" cy="30" r="5.5" fill="${base}"/>
-          <line x1="50" y1="36" x2="50" y2="56" stroke="${accent}" stroke-width="6" stroke-linecap="round"/>
-          <path d="M50 56 L66 54 L66 70" stroke="${base}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M74 68 V52 M70 56 L74 52 L78 56" stroke="${arrow}" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-        `,
-        cable_pallof_press: `
-          <rect x="14" y="16" width="8" height="66" rx="2" fill="${equip}"/>
-          <line x1="22" y1="44" x2="56" y2="44" stroke="${equip}" stroke-width="2" stroke-dasharray="3,2"/>
-          <circle cx="58" cy="24" r="6" fill="${base}"/>
-          <line x1="58" y1="31" x2="58" y2="58" stroke="${accent}" stroke-width="6" stroke-linecap="round"/>
-          <line x1="58" y1="58" x2="50" y2="82" stroke="${base}" stroke-width="5" stroke-linecap="round"/>
-          <line x1="58" y1="58" x2="66" y2="82" stroke="${base}" stroke-width="5" stroke-linecap="round"/>
-          <line x1="58" y1="40" x2="74" y2="44" stroke="${base}" stroke-width="4.5" stroke-linecap="round"/>
-          <path d="M68 34 H82 M78 30 L82 34 L78 38" stroke="${arrow}" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-        `,
-        forearm_plank: `
-          <line x1="12" y1="74" x2="88" y2="74" stroke="${equip}" stroke-width="3" stroke-linecap="round"/>
-          <circle cx="24" cy="52" r="5.5" fill="${base}"/>
-          <line x1="30" y1="54" x2="78" y2="66" stroke="${accent}" stroke-width="6" stroke-linecap="round"/>
-          <path d="M34 55 L32 72 L22 72" stroke="${base}" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-          <text x="44" y="42" font-size="10.5" font-weight="800" fill="${arrow}">45–60s</text>
-        `,
-        cable_woodchoppers: `
-          <rect x="14" y="14" width="8" height="68" rx="2" fill="${equip}"/>
-          <line x1="22" y1="22" x2="54" y2="46" stroke="${equip}" stroke-width="2" stroke-dasharray="3,2"/>
-          <circle cx="58" cy="26" r="6" fill="${base}"/>
-          <line x1="58" y1="33" x2="58" y2="58" stroke="${accent}" stroke-width="6" stroke-linecap="round"/>
-          <line x1="58" y1="58" x2="48" y2="82" stroke="${base}" stroke-width="5" stroke-linecap="round"/>
-          <line x1="58" y1="58" x2="68" y2="82" stroke="${base}" stroke-width="5" stroke-linecap="round"/>
-          <line x1="56" y1="38" x2="74" y2="56" stroke="${base}" stroke-width="4.5" stroke-linecap="round"/>
-          <path d="M68 42 L80 56 M74 56 L80 56 L80 50" stroke="${arrow}" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-        `,
-        dead_bugs: `
-          <line x1="12" y1="74" x2="88" y2="74" stroke="${equip}" stroke-width="3" stroke-linecap="round"/>
-          <circle cx="24" cy="66" r="5.5" fill="${base}"/>
-          <line x1="30" y1="68" x2="60" y2="68" stroke="${accent}" stroke-width="6" stroke-linecap="round"/>
-          <line x1="36" y1="66" x2="36" y2="42" stroke="${base}" stroke-width="4" stroke-linecap="round"/>
-          <line x1="36" y1="66" x2="18" y2="58" stroke="${base}" stroke-width="4" stroke-linecap="round"/>
-          <path d="M60 68 L60 48 L74 48" stroke="${base}" stroke-width="4.5" fill="none" stroke-linecap="round"/>
-          <line x1="60" y1="68" x2="82" y2="62" stroke="${accent}" stroke-width="4.5" stroke-linecap="round"/>
-          <path d="M76 54 H86 M82 50 L86 54 L82 58" stroke="${arrow}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-        `
-      };
+    function buildVisualStripHTML(ex, isModal = false) {
+      const clickAttr = isModal ? '' : `onclick="openExerciseModal('${ex.exercise_id}')"`;
+      const cursorClass = isModal ? '' : 'cursor-pointer active:opacity-95';
+      const zoomHint = isModal ? '' : `
+        <span class="absolute bottom-2 right-2 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-navy/75 text-white text-[9.5px] font-semibold backdrop-blur-sm">
+          <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v6m3-3H7"/>
+          </svg>
+          Zoom
+        </span>`;
 
-      const inner = diagrams[exId] || diagrams.flat_db_bench;
-      return `<svg viewBox="0 0 100 94" class="svg-diagram" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+      return `
+        <div ${clickAttr} class="relative w-full aspect-[3/2] bg-white rounded-xl border border-slate-200 overflow-hidden flex items-center justify-center ${cursorClass}">
+          <!-- Corner START / FINISH Pills -->
+          <span class="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-full bg-slate-900/80 text-white text-[9px] font-extrabold uppercase tracking-wider backdrop-blur-sm">Start</span>
+          <span class="absolute top-2 right-2 z-10 px-2 py-0.5 rounded-full bg-tealbrand/90 text-white text-[9px] font-extrabold uppercase tracking-wider backdrop-blur-sm">Finish</span>
+          ${zoomHint}
+
+          <!-- Natural Anatomical 3:2 Image -->
+          <img
+            src="images/${ex.image_file}"
+            alt="${ex.name} — Start to Finish"
+            loading="lazy"
+            class="w-full h-full object-contain bg-white"
+            onerror="handleExerciseImageError(this, '${ex.image_file}', '${ex.muscle_group}')"
+          />
+
+          <!-- Graceful Offline / Pre-Upload Fallback -->
+          <div class="img-fallback hidden absolute inset-0 flex flex-col items-center justify-center bg-slate-50/90 px-4 text-center">
+            <div class="flex items-center gap-3 mb-2">
+              <div class="w-11 h-11 rounded-xl bg-white border border-slate-200 shadow-xs flex items-center justify-center text-slate-400">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6.5 6.5h-2a1 1 0 00-1 1v9a1 1 0 001 1h2m11-11h2a1 1 0 011 1v9a1 1 0 01-1 1h-2M6.5 12h11M8.5 5v14m7-14v14"/>
+                </svg>
+              </div>
+              <svg class="w-5 h-5 text-tealbrand" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+              </svg>
+              <div class="w-11 h-11 rounded-xl bg-teal-50 border border-teal-200 shadow-xs flex items-center justify-center text-tealbrand">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+              </div>
+            </div>
+            <div class="text-[11.5px] font-bold text-slate-600">${ex.name}</div>
+            <div class="text-[10px] text-slate-400 mt-0.5 font-mono">Upload images/${ex.image_file}</div>
+          </div>
+        </div>`;
     }
 
     // =========================================================================
@@ -1136,7 +1259,7 @@
     }
 
     // =========================================================================
-    // 6. TAB 1: WORKOUTS (DAY SELECTOR, CARDS, DYNAMIC LAST LOGGED, MODAL)
+    // 6. TAB 1: WORKOUTS (FULL-WIDTH 3:2 VISUAL STRIP + 3-PART FORM GUIDE)
     // =========================================================================
     function getLatestLogsForExercise(exId) {
       const matching = state.logs.filter(l => l.exercise_id === exId);
@@ -1156,6 +1279,17 @@
     function openQuickLogForActiveDay() {
       document.getElementById('log-day-select').value = state.activeDayId;
       switchTab('log');
+    }
+
+    function toggleFormGuide(cardKey) {
+      state.expandedGuides[cardKey] = !state.expandedGuides[cardKey];
+      const drawer = document.getElementById(`guide-drawer-${cardKey}`);
+      const label = document.getElementById(`guide-btn-label-${cardKey}`);
+      if (drawer && label) {
+        const isOpen = state.expandedGuides[cardKey];
+        drawer.classList.toggle('hidden', !isOpen);
+        label.textContent = isOpen ? 'Hide Guide ▴' : 'Form Guide ▾';
+      }
     }
 
     function renderWorkoutsTab() {
@@ -1179,23 +1313,26 @@
       let html = '';
       if (mainItems.length) {
         html += `<div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 px-1 pt-1">Main Workout</div>`;
-        html += mainItems.map(renderExerciseCard).join('');
+        html += mainItems.map(i => renderExerciseCard(i, day.day_id)).join('');
       }
       if (absItems.length) {
         html += `<div class="flex items-center gap-2 px-1 pt-2">
           <span class="text-[11px] font-bold uppercase tracking-wider text-orangebrand">Abs Finisher</span>
           <span class="text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-orange-50 text-orangebrand">~10 min · Do Last</span>
         </div>`;
-        html += absItems.map(renderExerciseCard).join('');
+        html += absItems.map(i => renderExerciseCard(i, day.day_id)).join('');
       }
       document.getElementById('workout-exercises-list').innerHTML = html;
     }
 
-    function renderExerciseCard(item) {
+    function renderExerciseCard(item, dayId) {
       const ex = EXERCISE_MAP[item.exercise_id];
+      const cardKey = `${dayId}_${ex.exercise_id}`;
+      const isExpanded = Boolean(state.expandedGuides[cardKey]);
       const latest = getLatestLogsForExercise(ex.exercise_id);
+
       let recentStripHtml = `
-        <div class="mt-2.5 rounded-xl bg-slate-50 border border-slate-200/70 px-2.5 py-2 flex items-center justify-between text-[11.5px] text-slate-400 font-medium">
+        <div class="rounded-xl bg-slate-50 border border-slate-200/70 px-3 py-2 flex items-center justify-between text-[11.5px] text-slate-400 font-medium">
           <span>Recent Workout</span>
           <span>Not logged yet</span>
         </div>`;
@@ -1205,41 +1342,71 @@
         const sgtLabel = formatSGTDisplay(latest.latestLog, { compact: true });
 
         recentStripHtml = `
-          <div class="mt-2.5 rounded-xl bg-teal-50/80 border border-teal-200/80 px-2.5 py-2 space-y-0.5">
+          <div class="rounded-xl bg-teal-50/80 border border-teal-200/80 px-3 py-2 space-y-0.5">
             <div class="flex items-center justify-between gap-2">
               <span class="text-[10px] font-bold uppercase tracking-wider text-teal-700 flex items-center gap-1">
                 <span class="w-1.5 h-1.5 rounded-full bg-tealbrand"></span>Recent Workout
               </span>
               <span class="text-[10.5px] font-semibold text-teal-700/90">${sgtLabel}</span>
             </div>
-            <div class="text-[12px] font-extrabold text-navy leading-snug">${summary}</div>
+            <div class="text-[12.5px] font-extrabold text-navy leading-snug">${summary}</div>
           </div>`;
       }
 
       return `
-        <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/80">
-          <div class="flex gap-3 items-start">
-            <button onclick="openExerciseModal('${ex.exercise_id}')" class="shrink-0 w-20 h-20 rounded-xl bg-slate-50 border border-slate-200/80 p-1.5 active:scale-95 transition" title="Tap to zoom">
-              ${getExerciseSVG(ex.exercise_id)}
-            </button>
-            <div class="flex-1 min-w-0">
-              <div class="flex items-start justify-between gap-2">
-                <div>
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md ${getMuscleBadgeClass(ex.muscle_group)}">${ex.muscle_group}</span>
-                    <span class="text-[11px] font-bold text-slate-500">Target: ${item.target_sets} × ${item.target_reps}</span>
-                  </div>
-                  <h3 onclick="openExerciseModal('${ex.exercise_id}')" class="text-[14.5px] font-bold text-navy mt-1 leading-snug cursor-pointer">${ex.name}</h3>
-                </div>
-                <button onclick="jumpToExerciseGraph('${ex.exercise_id}')" class="shrink-0 w-8 h-8 rounded-xl bg-slate-50 hover:bg-teal-50 text-slate-500 hover:text-tealbrand border border-slate-200/70 flex items-center justify-center active:scale-95 transition" title="View Progress Graph">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M3 4h18v12H3z"/>
-                  </svg>
-                </button>
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 space-y-3">
+          <!-- Card Header: Muscle + Target + Name + Graph Shortcut -->
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md ${getMuscleBadgeClass(ex.muscle_group)}">${ex.muscle_group}</span>
+                <span class="text-[11px] font-bold text-slate-500">Target: ${item.target_sets} × ${item.target_reps}</span>
               </div>
-              <p class="text-[11.5px] text-slate-500 mt-1 line-clamp-2 leading-relaxed">${ex.form_cue}</p>
+              <h3 onclick="openExerciseModal('${ex.exercise_id}')" class="text-[15.5px] font-extrabold text-navy mt-1 leading-snug cursor-pointer">${ex.name}</h3>
+            </div>
+            <button onclick="jumpToExerciseGraph('${ex.exercise_id}')" class="shrink-0 w-9 h-9 rounded-xl bg-slate-50 hover:bg-teal-50 text-slate-500 hover:text-tealbrand border border-slate-200/70 flex items-center justify-center active:scale-95 transition" title="View Progress Graph">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M3 4h18v12H3z"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Full-Width 3:2 Start -> Finish Visual Strip -->
+          ${buildVisualStripHTML(ex, false)}
+
+          <!-- 1-Line Quick Cue + Tap-to-Expand 3-Part Form Guide -->
+          <div class="space-y-2">
+            <div onclick="toggleFormGuide('${cardKey}')" class="flex items-start justify-between gap-2 cursor-pointer group">
+              <p class="text-[12px] text-slate-600 leading-relaxed flex-1">${ex.form_cue}</p>
+              <button type="button" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-100 group-hover:bg-slate-200 text-navy text-[11px] font-bold transition">
+                <span id="guide-btn-label-${cardKey}">${isExpanded ? 'Hide Guide ▴' : 'Form Guide ▾'}</span>
+              </button>
+            </div>
+
+            <!-- Collapsible 3-Part Form Guide Drawer -->
+            <div id="guide-drawer-${cardKey}" class="${isExpanded ? '' : 'hidden'} guide-drawer space-y-2 pt-1">
+              <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200/70">
+                <div class="text-[10px] font-extrabold uppercase tracking-wider text-navy mb-0.5 flex items-center gap-1.5">
+                  <span class="w-1.5 h-1.5 rounded-full bg-tealbrand"></span>Setup &amp; Execution
+                </div>
+                <p class="text-[11.5px] text-slate-700 leading-relaxed">${ex.setup}</p>
+              </div>
+              <div class="bg-rose-50/70 rounded-xl p-2.5 border border-rose-200/60">
+                <div class="text-[10px] font-extrabold uppercase tracking-wider text-rose-700 mb-0.5 flex items-center gap-1.5">
+                  <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>Avoid
+                </div>
+                <p class="text-[11.5px] text-rose-900/90 leading-relaxed">${ex.avoid}</p>
+              </div>
+              <div class="bg-teal-50/70 rounded-xl p-2.5 border border-teal-200/60">
+                <div class="text-[10px] font-extrabold uppercase tracking-wider text-teal-800 mb-0.5 flex items-center gap-1.5">
+                  <span class="w-1.5 h-1.5 rounded-full bg-tealbrand"></span>How to Progress
+                </div>
+                <p class="text-[11.5px] text-teal-950/90 leading-relaxed">${ex.progress}</p>
+              </div>
             </div>
           </div>
+
+          <!-- Dynamic Recent Workout Box (SGT) -->
           ${recentStripHtml}
         </div>`;
     }
@@ -1250,8 +1417,10 @@
       document.getElementById('modal-muscle-badge').className = `inline-block text-[10.5px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full mb-1 ${getMuscleBadgeClass(ex.muscle_group)}`;
       document.getElementById('modal-ex-name').textContent = ex.name;
       document.getElementById('modal-ex-mode').textContent = `Tracking unit: ${ex.weight_mode}`;
-      document.getElementById('modal-svg-container').innerHTML = getExerciseSVG(exId);
-      document.getElementById('modal-form-cue').textContent = ex.form_cue;
+      document.getElementById('modal-visual-container').innerHTML = buildVisualStripHTML(ex, true);
+      document.getElementById('modal-setup').textContent = ex.setup;
+      document.getElementById('modal-avoid').textContent = ex.avoid;
+      document.getElementById('modal-progress').textContent = ex.progress;
       document.getElementById('modal-graph-btn').onclick = () => {
         closeExerciseModal();
         jumpToExerciseGraph(exId);
@@ -1326,7 +1495,6 @@ Cable pallof Press 90lbs 2 * 12 / side`;
       const norm = normalizeStr(line);
       if (!norm) return null;
 
-      // Special disambiguation for Hammer Curls (Rope vs DB)
       if (norm.includes('hammer') && norm.includes('curl')) {
         return norm.includes('rope') || norm.includes('cable') ? 'hammer_curls_rope' : 'hammer_curls_db';
       }
@@ -1345,7 +1513,6 @@ Cable pallof Press 90lbs 2 * 12 / side`;
               bestId = ex.exercise_id;
             }
           } else {
-            // Token overlap fallback
             const aTokens = aNorm.split(' ').filter(t => t.length > 2);
             const matched = aTokens.filter(t => norm.includes(t)).length;
             if (aTokens.length > 0 && matched / aTokens.length >= 0.65) {
@@ -1363,7 +1530,6 @@ Cable pallof Press 90lbs 2 * 12 / side`;
 
     function extractSetSegment(segmentText, exId) {
       const ex = EXERCISE_MAP[exId];
-      // Extract sets & reps (including seconds for planks)
       let sets = 0, reps = 0;
       const setsOfMatch = segmentText.match(/(\d+)\s*sets?\s*(?:of|x|\*)\s*(\d+)\s*(?:s|sec|secs|seconds?)?/i);
       const starMatch = segmentText.match(/(\d+)\s*(?:x|\*)\s*(\d+)\s*(?:s|sec|secs|seconds?)?/i);
@@ -1375,7 +1541,6 @@ Cable pallof Press 90lbs 2 * 12 / side`;
         reps = parseInt(starMatch[2], 10);
       }
 
-      // Extract weight & unit
       let weightKg = 0;
       let conversionNote = '';
       const weightMatch = segmentText.match(/(\d+(?:\.\d+)?)\s*(kg|kgs|lb|lbs)\b/i);
@@ -1420,7 +1585,6 @@ Cable pallof Press 90lbs 2 * 12 / side`;
         if (matchedEx) currentExId = matchedEx;
         if (!currentExId) continue;
 
-        // Split inline '&' drop sets (e.g. "70 lbs 1 * 15 & 90 lbs 2* 15")
         const segments = line.split('&');
         for (const seg of segments) {
           const item = extractSetSegment(seg, currentExId);
@@ -1435,7 +1599,6 @@ Cable pallof Press 90lbs 2 * 12 / side`;
 
       state.parsedRows = parsed;
 
-      // Auto-detect best matching day
       const parsedExSet = new Set(parsed.map(p => p.exercise_id));
       let bestDay = state.activeDayId;
       let bestOverlap = -1;
@@ -1529,13 +1692,16 @@ Cable pallof Press 90lbs 2 * 12 / side`;
       const dateVal = document.getElementById('log-date').value || nowSGT.date;
       const timeVal = document.getElementById('log-time').value || nowSGT.time;
       const sgtDateTimeStr = `${dateVal} ${timeVal}`;
+      const ymdCompact = dateVal.replace(/-/g, '');
+      const hmCompact = timeVal.replace(/:/g, '');
       const day_id = document.getElementById('log-day-select').value;
       const nowStamp = Date.now();
 
+      // Embed exact SGT date + time directly inside log_id so it survives Google Sheets pulls!
       const newLogs = state.parsedRows.map((r, i) => {
         const metrics = calcMetrics(r.sets, r.reps, r.weight_kg, r.weight_mode);
         return normalizeLogEntry({
-          log_id: `log_${dateVal.replace(/-/g, '')}_${nowStamp}_${i}`,
+          log_id: `log_${ymdCompact}_${hmCompact}_${nowStamp}_${i}`,
           date: sgtDateTimeStr,
           day_id,
           exercise_id: r.exercise_id,
@@ -1554,7 +1720,6 @@ Cable pallof Press 90lbs 2 * 12 / side`;
       state.activeDayId = day_id;
       localStorage.setItem(STORAGE_KEYS.ACTIVE_DAY, day_id);
 
-      // Cloud Sync or Queue
       const url = localStorage.getItem(STORAGE_KEYS.SYNC_URL);
       const pass = localStorage.getItem(STORAGE_KEYS.SYNC_PASS);
       let syncMsg = 'Saved locally on device (SGT).';
@@ -1641,7 +1806,6 @@ Cable pallof Press 90lbs 2 * 12 / side`;
     }
 
     function renderGraphView() {
-      // Muscle pills
       document.getElementById('graph-muscle-pills').innerHTML = MUSCLE_GROUPS.map(m => {
         const active = m === state.graphMuscle;
         return `<button onclick="setGraphMuscle('${m}')" class="shrink-0 px-3 py-1.5 rounded-full text-[11.5px] font-bold transition ${
@@ -1649,7 +1813,6 @@ Cable pallof Press 90lbs 2 * 12 / side`;
         }">${m}</button>`;
       }).join('');
 
-      // Exercise dropdown
       const filteredEx = state.graphMuscle === 'All'
         ? EXERCISES
         : EXERCISES.filter(e => e.muscle_group === state.graphMuscle);
@@ -1659,7 +1822,6 @@ Cable pallof Press 90lbs 2 * 12 / side`;
       ).join('');
       state.graphExerciseId = selectEl.value;
 
-      // Update toggle styles
       document.querySelectorAll('.graph-metric-btn').forEach(btn => {
         const active = btn.dataset.metric === state.graphMetric;
         btn.className = `graph-metric-btn flex-1 py-1.5 rounded-lg text-[11.5px] font-semibold transition ${
@@ -1676,7 +1838,6 @@ Cable pallof Press 90lbs 2 * 12 / side`;
       const ex = EXERCISE_MAP[state.graphExerciseId];
       document.getElementById('chart-mode-badge').textContent = ex.weight_mode;
 
-      // Aggregate logs by Singapore dateKey
       let exLogs = state.logs.filter(l => l.exercise_id === state.graphExerciseId);
       if (state.graphRange !== 'ALL' && exLogs.length) {
         const months = state.graphRange === '1M' ? 1 : (state.graphRange === '3M' ? 3 : 6);
@@ -1701,7 +1862,6 @@ Cable pallof Press 90lbs 2 * 12 / side`;
         return { dateKey: d, latestLog: entries[0], entries, topWeight, totalVol, max1rm };
       });
 
-      // KPI Cards
       const valKey = state.graphMetric === 'weight' ? 'topWeight' : (state.graphMetric === 'volume' ? 'totalVol' : 'max1rm');
       const metricUnit = state.graphMetric === 'volume' ? 'kg vol' : (ex.weight_mode === 'Bodyweight' ? 'BW' : 'kg');
 
@@ -1719,7 +1879,6 @@ Cable pallof Press 90lbs 2 * 12 / side`;
         document.getElementById('kpi-latest-sub').textContent = '—';
       }
 
-      // Render Chart.js
       const canvas = document.getElementById('progressChart');
       const emptyMsg = document.getElementById('chart-empty-msg');
       if (state.chartInstance) {
@@ -1781,7 +1940,6 @@ Cable pallof Press 90lbs 2 * 12 / side`;
         });
       }
 
-      // Breakdown List
       const breakdownEl = document.getElementById('graph-breakdown-list');
       if (!series.length) {
         breakdownEl.innerHTML = `<p class="text-[12px] text-slate-400 py-2">No sessions logged yet.</p>`;
@@ -1974,7 +2132,6 @@ Cable pallof Press 90lbs 2 * 12 / side`;
       document.getElementById('sync-last-msg').textContent = lastSync ? `Last synced: ${lastSync}` : 'Last synced: Never';
       updateSyncIndicators();
 
-      // Group logs by Singapore dateKey + day_id
       const groups = {};
       for (const l of state.logs) {
         const key = `${l.dateKey}__${l.day_id}`;
@@ -2020,7 +2177,7 @@ Cable pallof Press 90lbs 2 * 12 / side`;
             <div class="bg-slate-50 rounded-xl p-2.5 space-y-1.5 text-[11.5px] text-slate-700">
               ${s.logs.map(l => {
                 const ex = EXERCISE_MAP[l.exercise_id];
-                const timeBadge = showRowTimes && l.hasTime && l.timeSGT
+                const timeBadge = showRowTimes && l.timeSGT
                   ? `<span class="text-[10px] font-semibold text-teal-700 bg-teal-50 px-1.5 py-0.5 rounded-md ml-1">${format12HourTime(l.timeSGT)}</span>`
                   : '';
                 return `<div class="flex justify-between items-center gap-2">
