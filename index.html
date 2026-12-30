@@ -114,6 +114,17 @@
         <!-- Day Selector Pills -->
         <div id="day-selector" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
 
+        <!-- Compact Completion Progress Strip -->
+        <div id="day-progress-strip" class="bg-white rounded-2xl px-3.5 py-2.5 shadow-sm border border-slate-200/80 space-y-1.5">
+          <div class="flex items-center justify-between text-[11.5px]">
+            <span id="day-progress-text" class="font-bold text-navy">Completed: 0 / 8</span>
+            <button id="day-progress-reset" onclick="resetDayChecks()" class="hidden text-[11px] font-bold text-rose-600 hover:underline active:scale-95">Reset</button>
+          </div>
+          <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div id="day-progress-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
         <!-- Active Day Summary Banner -->
         <div id="day-banner" class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 flex items-center justify-between">
           <div>
@@ -127,10 +138,21 @@
 
         <!-- Exercise Cards List -->
         <div id="workout-exercises-list" class="space-y-3.5"></div>
+
+        <!-- Bottom Generate Log Bar -->
+        <div id="generate-log-footer" class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 space-y-2 text-center"></div>
       </section>
 
       <!-- ==================== TAB 2: QUICK LOG ==================== -->
       <section id="tab-log" class="hidden space-y-3.5">
+        <!-- Generated-from-Checkboxes Banner -->
+        <div id="generated-log-banner" class="hidden bg-teal-50 border border-teal-200 rounded-2xl px-3.5 py-2.5 flex items-start gap-2.5 text-teal-900">
+          <svg class="w-4 h-4 text-tealbrand shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+          </svg>
+          <p class="text-[12px] font-semibold leading-snug">Generated from your last workout — edit any heavier weights or extra reps below, then tap Parse &amp; Convert.</p>
+        </div>
+
         <!-- Date, Time (SGT) & Day Controls -->
         <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 space-y-3">
           <div class="grid grid-cols-2 gap-2.5">
@@ -662,7 +684,8 @@
       SYNC_URL: 'wt_sync_url_v1',
       SYNC_PASS: 'wt_sync_pass_v1',
       ACTIVE_DAY: 'wt_active_day_v1',
-      LAST_SYNC: 'wt_last_sync_sgt_v1'
+      LAST_SYNC: 'wt_last_sync_sgt_v1',
+      CHECKED: 'wt_checked_v3'
     };
 
     const WORKOUT_DAYS = [
@@ -677,7 +700,7 @@
           { exercise_id: 'seated_rows', target_sets: 2, target_reps: '12', section: 'Main' },
           { exercise_id: 'bicep_777', target_sets: 2, target_reps: '21 (7-7-7)', section: 'Main' },
           { exercise_id: 'incline_bicep_curls', target_sets: 2, target_reps: '12', section: 'Main' },
-          { exercise_id: 'hammer_curls_db', target_sets: 2, target_reps: '12', section: 'Main' },
+          { exercise_id: 'hammer_curls_rope', target_sets: 2, target_reps: '12', section: 'Main' },
           { exercise_id: 'tricep_pushdowns', target_sets: 3, target_reps: '12-15', section: 'Main' }
         ]
       },
@@ -812,7 +835,7 @@
         setup: 'Stand tall holding dumbbells with thumbs pointing forward (neutral grip). Keep elbows pinned to ribs, curl toward front shoulders, squeeze brachialis/forearms, and lower over 2–3s.',
         avoid: 'Using shoulder momentum or swinging dumbbells across the chest instead of straight up.',
         progress: 'Build cleanly from 2×12 to 2×15 with strict 2–3s eccentrics, then step up one dumbbell pair.',
-        aliases: ['hammer curls', 'db hammer curls', 'dumbbell hammer curls', 'hammer curl']
+        aliases: ['db hammer curls', 'dumbbell hammer curls']
       },
       {
         exercise_id: 'tricep_pushdowns',
@@ -847,8 +870,8 @@
         form_cue: 'Low cable pulley with rope, thumbs up; curl to shoulders and pull rope ends slightly apart at peak.',
         setup: 'Stand facing low pulley holding rope in neutral grip. Keep elbows tucked to ribs for constant cable tension, curl up to shoulders, and gently separate rope ends at top contraction.',
         avoid: 'Leaning backward to finish reps or letting cable yank arms down quickly on the negative.',
-        progress: 'Build from 2×12 to 2×15 @ 22.7 kg (50 lbs) with slow 2–3s lowering before stepping up 1 cable pin.',
-        aliases: ['hammer curls with rope', 'rope hammer curls', 'cable hammer curls', 'hammer rope curls']
+        progress: 'Build from 2×12 to 2×15 @ 50 lbs (22.7 kg) with slow 2–3s lowering before stepping up 1 cable pin.',
+        aliases: ['hammer curls', 'hammer curl', 'hammer curls with rope', 'rope hammer curls', 'cable hammer curls', 'hammer rope curls']
       },
       {
         exercise_id: 'overhead_tricep_ext',
@@ -1050,7 +1073,12 @@
       { log_id: 'log_20261220_1797732568995_4', date: '2026-12-20', day_id: 'sat_lower_2', exercise_id: 'lateral_raises', sets: 3, reps: 15, weight_kg: 9.0, weight_mode: 'kg/hand', original_input: '9 kg per hand 3 * 15', est_1rm_kg: 13.5, volume_kg: 810.0 },
       { log_id: 'log_20261220_1797732568995_5', date: '2026-12-20', day_id: 'sat_lower_2', exercise_id: 'forearm_plank', sets: 3, reps: 35, weight_kg: 0.0, weight_mode: 'Bodyweight', original_input: '3 * 35 seconds Bodyweight', est_1rm_kg: 0.0, volume_kg: 0.0 },
       { log_id: 'log_20261220_1797732568995_6', date: '2026-12-20', day_id: 'sat_lower_2', exercise_id: 'cable_woodchoppers', sets: 3, reps: 15, weight_kg: 22.7, weight_mode: 'kg total', original_input: '50 lbs 3 * 15', est_1rm_kg: 34.1, volume_kg: 1021.5 },
-      { log_id: 'log_20261220_1797732568995_7', date: '2026-12-20', day_id: 'sat_lower_2', exercise_id: 'dead_bugs', sets: 2, reps: 15, weight_kg: 0.0, weight_mode: 'Bodyweight', original_input: '2 * 15 Bodyweight', est_1rm_kg: 0.0, volume_kg: 0.0 }
+      { log_id: 'log_20261220_1797732568995_7', date: '2026-12-20', day_id: 'sat_lower_2', exercise_id: 'dead_bugs', sets: 2, reps: 15, weight_kg: 0.0, weight_mode: 'Bodyweight', original_input: '2 * 15 Bodyweight', est_1rm_kg: 0.0, volume_kg: 0.0 },
+
+      { log_id: 'log_20261222_0842_1797900120000_0', date: '2026-12-22 08:42', day_id: 'tue_upper_1', exercise_id: 'flat_db_bench', sets: 2, reps: 15, weight_kg: 12.5, weight_mode: 'kg/hand', original_input: '12.5 kg per hand 2 sets of 15', est_1rm_kg: 18.8, volume_kg: 750.0 },
+      { log_id: 'log_20261222_0842_1797900120000_1', date: '2026-12-22 08:42', day_id: 'tue_upper_1', exercise_id: 'incline_db_bench', sets: 3, reps: 15, weight_kg: 12.5, weight_mode: 'kg/hand', original_input: '12.5 kg per hand 3 sets of 15', est_1rm_kg: 18.8, volume_kg: 1125.0 },
+      { log_id: 'log_20261222_0842_1797900120000_2', date: '2026-12-22 08:42', day_id: 'tue_upper_1', exercise_id: 'lat_pulldown', sets: 2, reps: 15, weight_kg: 18.1, weight_mode: 'kg total', original_input: '40 lbs 2 sets of 15', est_1rm_kg: 27.2, volume_kg: 543.0 },
+      { log_id: 'log_20261222_0842_1797900120000_3', date: '2026-12-22 08:42', day_id: 'tue_upper_1', exercise_id: 'seated_rows', sets: 2, reps: 15, weight_kg: 18.1, weight_mode: 'kg total', original_input: '40 lbs 2 sets of 15', est_1rm_kg: 27.2, volume_kg: 543.0 }
     ];
 
     // =========================================================================
@@ -1060,6 +1088,7 @@
       activeTab: 'workouts',
       activeDayId: localStorage.getItem(STORAGE_KEYS.ACTIVE_DAY) || 'tue_upper_1',
       expandedGuides: {},
+      checkedByDay: {},
       logs: [],
       pendingQueue: [],
       parsedRows: [],
@@ -1071,19 +1100,35 @@
       chartInstance: null
     };
 
+    function remapLegacyExerciseId(exId, dayId) {
+      if (dayId === 'tue_upper_1' && exId === 'hammer_curls_db') return 'hammer_curls_rope';
+      return exId;
+    }
+
     function loadState() {
       try {
         const savedLogs = localStorage.getItem(STORAGE_KEYS.LOGS);
         const rawLogs = savedLogs ? JSON.parse(savedLogs) : [...INITIAL_LOGS];
-        state.logs = rawLogs.map(normalizeLogEntry);
+        state.logs = rawLogs.map(l => normalizeLogEntry({
+          ...l,
+          exercise_id: remapLegacyExerciseId(l.exercise_id, l.day_id)
+        }));
         localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(state.logs));
 
         const savedQueue = localStorage.getItem(STORAGE_KEYS.PENDING);
         state.pendingQueue = savedQueue ? JSON.parse(savedQueue).map(normalizeLogEntry) : [];
+
+        const savedChecked = localStorage.getItem(STORAGE_KEYS.CHECKED);
+        state.checkedByDay = savedChecked ? JSON.parse(savedChecked) : {};
       } catch (e) {
         state.logs = INITIAL_LOGS.map(normalizeLogEntry);
         state.pendingQueue = [];
+        state.checkedByDay = {};
       }
+    }
+
+    function persistChecked() {
+      localStorage.setItem(STORAGE_KEYS.CHECKED, JSON.stringify(state.checkedByDay));
     }
 
     function persistLogs() {
@@ -1158,6 +1203,59 @@
     // =========================================================================
     function round1(n) { return Math.round(n * 10) / 10; }
     function lbsToKg(lbs) { return Math.round(lbs * 0.453592 * 10) / 10; }
+    function formatCleanNum(n) {
+      const num = Number(n) || 0;
+      return num % 1 === 0 ? num.toFixed(0) : String(round1(num)).replace(/\.0$/, '');
+    }
+
+    // Preserves lbs when originally entered in lbs; keeps kg otherwise
+    function getDisplayWeight(log, exercise) {
+      const ex = exercise || EXERCISE_MAP[log.exercise_id] || {};
+      const mode = log.weight_mode || ex.weight_mode || 'kg total';
+      const wKg = Number(log.weight_kg) || 0;
+
+      if (mode === 'Bodyweight' || wKg <= 0) {
+        return { val: 0, unit: 'Bodyweight', text: 'Bodyweight', isLbs: false };
+      }
+
+      const rawInput = String(log.original_input || '');
+      const lbsMatches = [...rawInput.matchAll(/(\d+(?:\.\d+)?)\s*(?:lbs?|pounds?)\b/gi)];
+      const isLbs = log.original_unit === 'lbs' || lbsMatches.length > 0;
+
+      if (isLbs) {
+        let bestLbs = null;
+        if (lbsMatches.length > 0) {
+          let minDiff = Infinity;
+          for (const m of lbsMatches) {
+            const candidate = parseFloat(m[1]);
+            const diff = Math.abs(candidate * 0.453592 - wKg);
+            if (diff < minDiff) {
+              minDiff = diff;
+              bestLbs = candidate;
+            }
+          }
+        }
+        if (bestLbs === null) {
+          bestLbs = Math.round(wKg / 0.453592);
+        }
+        const valStr = formatCleanNum(bestLbs);
+        const suffix = mode === 'kg/hand' ? ' lbs/hand' : ' lbs';
+        return { val: bestLbs, unit: 'lbs', text: `${valStr}${suffix}`, isLbs: true };
+      }
+
+      const valStr = wKg % 1 === 0 ? wKg.toFixed(0) : String(wKg).replace(/\.0$/, '');
+      const suffix = mode === 'kg/hand' ? ' kg/hand' : ' kg';
+      return { val: wKg, unit: 'kg', text: `${valStr}${suffix}`, isLbs: false };
+    }
+
+    function formatSetRepsDisplay(e) {
+      const repStr = e.exercise_id === 'forearm_plank' ? `${e.reps}s` : `${e.reps}`;
+      const dw = getDisplayWeight(e);
+      if (dw.unit === 'Bodyweight') {
+        return `${e.sets}×${repStr} BW`;
+      }
+      return `${e.sets}×${repStr} @ ${dw.text}`;
+    }
 
     function calcMetrics(sets, reps, weightKg, weightMode) {
       const s = Number(sets) || 0;
@@ -1292,6 +1390,106 @@
       }
     }
 
+    function getCheckedSetForDay(dayId) {
+      const arr = Array.isArray(state.checkedByDay[dayId]) ? state.checkedByDay[dayId] : [];
+      return new Set(arr);
+    }
+
+    function toggleExerciseCheck(dayId, exId) {
+      const set = getCheckedSetForDay(dayId);
+      if (set.has(exId)) set.delete(exId);
+      else set.add(exId);
+      state.checkedByDay[dayId] = [...set];
+      persistChecked();
+      renderWorkoutsTab();
+    }
+
+    function resetDayChecks() {
+      state.checkedByDay[state.activeDayId] = [];
+      persistChecked();
+      renderWorkoutsTab();
+      showToast('Checkboxes cleared for this day');
+    }
+
+    function parseTargetRepsFallback(targetRepsStr) {
+      const m = String(targetRepsStr || '12').match(/\d+/);
+      return m ? parseInt(m[0], 10) : 12;
+    }
+
+    function generateLogFromChecked(onlyChecked = false) {
+      const day = WORKOUT_DAYS.find(d => d.day_id === state.activeDayId) || WORKOUT_DAYS[0];
+      const checkedSet = getCheckedSetForDay(day.day_id);
+      const itemsToLog = day.items.filter(item => checkedSet.has(item.exercise_id));
+
+      if (!itemsToLog.length) {
+        showToast('Check at least one exercise first');
+        return;
+      }
+
+      const lines = [];
+      for (const item of itemsToLog) {
+        const ex = EXERCISE_MAP[item.exercise_id];
+        const latest = getLatestLogsForExercise(item.exercise_id);
+
+        if (latest && latest.entries.length > 1) {
+          // Multi-line split-weight format
+          lines.push(ex.name);
+          for (const e of latest.entries) {
+            const dw = getDisplayWeight(e, ex);
+            if (ex.exercise_id === 'forearm_plank') {
+              lines.push(`${e.sets} sets of ${e.reps} seconds`);
+            } else if (dw.unit === 'Bodyweight') {
+              lines.push(`${e.sets} sets of ${e.reps}`);
+            } else {
+              const weightPhrase = dw.isLbs
+                ? `${formatCleanNum(dw.val)} lbs`
+                : (ex.weight_mode === 'kg/hand' ? `${formatCleanNum(dw.val)} kg per hand` : `${formatCleanNum(dw.val)} kg`);
+              lines.push(`${e.sets} sets of ${e.reps} with weight of ${weightPhrase}`);
+            }
+          }
+        } else if (latest && latest.entries.length === 1) {
+          const e = latest.entries[0];
+          const dw = getDisplayWeight(e, ex);
+          if (ex.exercise_id === 'forearm_plank') {
+            lines.push(`${ex.name} ${e.sets} sets of ${e.reps} seconds`);
+          } else if (dw.unit === 'Bodyweight') {
+            lines.push(`${ex.name} ${e.sets} sets of ${e.reps}`);
+          } else {
+            const weightPhrase = dw.isLbs
+              ? `${formatCleanNum(dw.val)} lbs`
+              : (ex.weight_mode === 'kg/hand' ? `${formatCleanNum(dw.val)} kg per hand` : `${formatCleanNum(dw.val)} kg`);
+            lines.push(`${ex.name} ${weightPhrase} ${e.sets} sets of ${e.reps}`);
+          }
+        } else {
+          // Never logged before: fallback to trainer target
+          const fallbackReps = parseTargetRepsFallback(item.target_reps);
+          if (ex.exercise_id === 'forearm_plank') {
+            lines.push(`${ex.name} ${item.target_sets} sets of ${fallbackReps} seconds`);
+          } else if (ex.weight_mode === 'Bodyweight') {
+            lines.push(`${ex.name} ${item.target_sets} sets of ${fallbackReps}`);
+          } else {
+            const unitPhrase = ex.weight_mode === 'kg/hand' ? '0 kg per hand' : '0 kg';
+            lines.push(`${ex.name} ${unitPhrase} ${item.target_sets} sets of ${fallbackReps}`);
+          }
+        }
+      }
+
+      const nowSGT = getNowSGTParts();
+      document.getElementById('log-date').value = nowSGT.date;
+      document.getElementById('log-time').value = nowSGT.time;
+      document.getElementById('log-day-select').value = day.day_id;
+      document.getElementById('log-raw-text').value = lines.join('\n');
+
+      // Clear stale parsed cards and post-save banner
+      state.parsedRows = [];
+      document.getElementById('parsed-review-container').classList.add('hidden');
+      document.getElementById('post-save-banner').classList.add('hidden');
+      document.getElementById('generated-log-banner').classList.remove('hidden');
+
+      switchTab('log');
+      showToast(`Generated ${itemsToLog.length} exercises — review & parse!`);
+    }
+
     function renderWorkoutsTab() {
       // Day Selector Pills
       const pillsEl = document.getElementById('day-selector');
@@ -1303,9 +1501,19 @@
       }).join('');
 
       const day = WORKOUT_DAYS.find(d => d.day_id === state.activeDayId) || WORKOUT_DAYS[0];
+      const totalExercises = day.items.length;
+      const checkedSet = getCheckedSetForDay(day.day_id);
+      const checkedCount = day.items.filter(i => checkedSet.has(i.exercise_id)).length;
+      const pct = totalExercises > 0 ? Math.round((checkedCount / totalExercises) * 100) : 0;
+
+      // Completion progress strip
+      document.getElementById('day-progress-text').textContent = `Completed: ${checkedCount} / ${totalExercises}`;
+      document.getElementById('day-progress-bar').style.width = `${pct}%`;
+      document.getElementById('day-progress-reset').classList.toggle('hidden', checkedCount === 0);
+
       const totalSets = day.items.reduce((acc, i) => acc + i.target_sets, 0);
       document.getElementById('active-day-title').textContent = day.day_label;
-      document.getElementById('active-day-meta').textContent = `${day.items.length} exercises · ${totalSets} target sets`;
+      document.getElementById('active-day-meta').textContent = `${totalExercises} exercises · ${totalSets} target sets`;
 
       const mainItems = day.items.filter(i => i.section === 'Main');
       const absItems = day.items.filter(i => i.section === 'Abs');
@@ -1313,62 +1521,86 @@
       let html = '';
       if (mainItems.length) {
         html += `<div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 px-1 pt-1">Main Workout</div>`;
-        html += mainItems.map(i => renderExerciseCard(i, day.day_id)).join('');
+        html += mainItems.map(i => renderExerciseCard(i, day.day_id, checkedSet.has(i.exercise_id))).join('');
       }
       if (absItems.length) {
         html += `<div class="flex items-center gap-2 px-1 pt-2">
           <span class="text-[11px] font-bold uppercase tracking-wider text-orangebrand">Abs Finisher</span>
           <span class="text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-orange-50 text-orangebrand">~10 min · Do Last</span>
         </div>`;
-        html += absItems.map(i => renderExerciseCard(i, day.day_id)).join('');
+        html += absItems.map(i => renderExerciseCard(i, day.day_id, checkedSet.has(i.exercise_id))).join('');
       }
       document.getElementById('workout-exercises-list').innerHTML = html;
+
+      // Bottom Generate Log Bar
+      const footerEl = document.getElementById('generate-log-footer');
+      if (checkedCount === totalExercises && totalExercises > 0) {
+        footerEl.innerHTML = `
+          <button onclick="generateLogFromChecked(false)" class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[14.5px] shadow-md active:scale-[0.98] transition flex items-center justify-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            All ${checkedCount}/${totalExercises} Done — Generate Log
+          </button>`;
+      } else {
+        footerEl.innerHTML = `
+          <div class="text-[11.5px] font-semibold text-slate-500">${checkedCount} of ${totalExercises} exercises checked</div>
+          <button disabled class="w-full py-3 px-4 rounded-xl bg-slate-100 text-slate-400 font-bold text-[13.5px] cursor-not-allowed">
+            Check all exercises to Generate Log (${checkedCount}/${totalExercises})
+          </button>
+          ${checkedCount > 0 ? `<button onclick="generateLogFromChecked(true)" class="text-[12px] font-bold text-tealbrand hover:underline pt-0.5 active:scale-95">Generate from ${checkedCount} checked only →</button>` : ''}`;
+      }
     }
 
-    function renderExerciseCard(item, dayId) {
+    function renderExerciseCard(item, dayId, isChecked) {
       const ex = EXERCISE_MAP[item.exercise_id];
       const cardKey = `${dayId}_${ex.exercise_id}`;
       const isExpanded = Boolean(state.expandedGuides[cardKey]);
       const latest = getLatestLogsForExercise(ex.exercise_id);
 
-      let recentStripHtml = `
-        <div class="rounded-xl bg-slate-50 border border-slate-200/70 px-3 py-2 flex items-center justify-between text-[11.5px] text-slate-400 font-medium">
-          <span>Recent Workout</span>
-          <span>Not logged yet</span>
-        </div>`;
-
+      let recentPillHtml = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-500">Recent: No log yet</span>`;
       if (latest) {
-        const summary = latest.entries.map(formatSetRepsWeight).join(' · ');
-        const sgtLabel = formatSGTDisplay(latest.latestLog, { compact: true });
-
-        recentStripHtml = `
-          <div class="rounded-xl bg-teal-50/80 border border-teal-200/80 px-3 py-2 space-y-0.5">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-teal-700 flex items-center gap-1">
-                <span class="w-1.5 h-1.5 rounded-full bg-tealbrand"></span>Recent Workout
-              </span>
-              <span class="text-[10.5px] font-semibold text-teal-700/90">${sgtLabel}</span>
-            </div>
-            <div class="text-[12.5px] font-extrabold text-navy leading-snug">${summary}</div>
-          </div>`;
+        const summary = latest.entries.map(formatSetRepsDisplay).join(' · ');
+        recentPillHtml = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46]">Recent: ${summary}</span>`;
       }
 
+      const cardBorderClass = isChecked
+        ? 'border-emerald-300 ring-1 ring-emerald-200/70'
+        : 'border-slate-200/80';
+
       return `
-        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 space-y-3">
-          <!-- Card Header: Muscle + Target + Name + Graph Shortcut -->
-          <div class="flex items-start justify-between gap-2">
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md ${getMuscleBadgeClass(ex.muscle_group)}">${ex.muscle_group}</span>
-                <span class="text-[11px] font-bold text-slate-500">Target: ${item.target_sets} × ${item.target_reps}</span>
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border ${cardBorderClass} space-y-3 transition">
+          <!-- Card Header: Checkbox + Name + Muscle + Graph Shortcut -->
+          <div class="space-y-2">
+            <div class="flex items-start justify-between gap-2.5">
+              <div class="flex items-start gap-2.5 min-w-0">
+                <!-- Large Thumb-Friendly Checkbox -->
+                <button type="button" onclick="toggleExerciseCheck('${dayId}', '${ex.exercise_id}')" aria-label="Mark ${ex.name} done" class="shrink-0 mt-0.5 w-7 h-7 rounded-xl border-2 flex items-center justify-center transition active:scale-90 ${
+                  isChecked
+                    ? 'bg-emerald-500 border-emerald-500 text-white shadow-sm'
+                    : 'bg-slate-50 border-slate-300 text-transparent hover:border-tealbrand'
+                }">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                  </svg>
+                </button>
+                <div class="min-w-0">
+                  <span class="inline-block text-[10px] font-bold uppercase px-2 py-0.5 rounded-md ${getMuscleBadgeClass(ex.muscle_group)}">${ex.muscle_group}</span>
+                  <h3 onclick="openExerciseModal('${ex.exercise_id}')" class="text-[15.5px] font-extrabold text-navy mt-0.5 leading-snug cursor-pointer ${isChecked ? 'line-through decoration-emerald-500/60 text-slate-500' : ''}">${ex.name}</h3>
+                </div>
               </div>
-              <h3 onclick="openExerciseModal('${ex.exercise_id}')" class="text-[15.5px] font-extrabold text-navy mt-1 leading-snug cursor-pointer">${ex.name}</h3>
+              <button onclick="jumpToExerciseGraph('${ex.exercise_id}')" class="shrink-0 w-9 h-9 rounded-xl bg-slate-50 hover:bg-teal-50 text-slate-500 hover:text-tealbrand border border-slate-200/70 flex items-center justify-center active:scale-95 transition" title="View Progress Graph">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M3 4h18v12H3z"/>
+                </svg>
+              </button>
             </div>
-            <button onclick="jumpToExerciseGraph('${ex.exercise_id}')" class="shrink-0 w-9 h-9 rounded-xl bg-slate-50 hover:bg-teal-50 text-slate-500 hover:text-tealbrand border border-slate-200/70 flex items-center justify-center active:scale-95 transition" title="View Progress Graph">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M3 4h18v12H3z"/>
-              </svg>
-            </button>
+
+            <!-- Target & Recent Comparison Row (NO date/time) -->
+            <div class="flex flex-wrap items-center gap-1.5 pl-9">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">Target: ${item.target_sets} × ${item.target_reps}</span>
+              ${recentPillHtml}
+            </div>
           </div>
 
           <!-- Full-Width 3:2 Start -> Finish Visual Strip -->
@@ -1405,9 +1637,6 @@
               </div>
             </div>
           </div>
-
-          <!-- Dynamic Recent Workout Box (SGT) -->
-          ${recentStripHtml}
         </div>`;
     }
 
@@ -1434,7 +1663,7 @@
         histEl.innerHTML = exLogs.slice(0, 8).map(l => `
           <div class="flex items-center justify-between gap-2 text-[12px] bg-slate-50 px-3 py-2 rounded-xl border border-slate-100">
             <span class="font-semibold text-slate-600">${formatSGTDisplay(l, { compact: true })}</span>
-            <span class="font-bold text-navy shrink-0">${formatSetRepsWeight(l)}</span>
+            <span class="font-bold text-navy shrink-0">${formatSetRepsDisplay(l)}</span>
           </div>`).join('');
       }
       document.getElementById('exercise-modal').classList.remove('hidden');
@@ -1496,7 +1725,7 @@ Cable pallof Press 90lbs 2 * 12 / side`;
       if (!norm) return null;
 
       if (norm.includes('hammer') && norm.includes('curl')) {
-        return norm.includes('rope') || norm.includes('cable') ? 'hammer_curls_rope' : 'hammer_curls_db';
+        return (norm.includes('dumbbell') || norm.includes('db')) ? 'hammer_curls_db' : 'hammer_curls_rope';
       }
 
       let bestId = null;
@@ -1541,29 +1770,35 @@ Cable pallof Press 90lbs 2 * 12 / side`;
         reps = parseInt(starMatch[2], 10);
       }
 
+      let inputWeight = 0;
+      let inputUnit = 'kg';
       let weightKg = 0;
-      let conversionNote = '';
-      const weightMatch = segmentText.match(/(\d+(?:\.\d+)?)\s*(kg|kgs|lb|lbs)\b/i);
+      const weightMatch = segmentText.match(/(\d+(?:\.\d+)?)\s*(kg|kgs|lb|lbs|pounds?)\b/i);
       if (weightMatch) {
         const rawVal = parseFloat(weightMatch[1]);
         const unit = weightMatch[2].toLowerCase();
-        if (unit.startsWith('lb')) {
+        if (unit.startsWith('lb') || unit.startsWith('pound')) {
+          inputWeight = rawVal;
+          inputUnit = 'lbs';
           weightKg = lbsToKg(rawVal);
-          conversionNote = `${rawVal} lbs → ${weightKg} kg`;
         } else {
+          inputWeight = rawVal;
+          inputUnit = 'kg';
           weightKg = rawVal;
         }
       }
 
       if (sets > 0 && reps > 0) {
+        const isBW = ex.weight_mode === 'Bodyweight';
         return {
           exercise_id: exId,
           sets,
           reps,
-          weight_kg: ex.weight_mode === 'Bodyweight' ? 0 : weightKg,
+          input_weight: isBW ? 0 : inputWeight,
+          input_unit: isBW ? 'kg' : inputUnit,
+          weight_kg: isBW ? 0 : weightKg,
           weight_mode: ex.weight_mode,
-          original_input: segmentText.trim(),
-          conversion_note: conversionNote
+          original_input: segmentText.trim()
         };
       }
       return null;
@@ -1625,7 +1860,12 @@ Cable pallof Press 90lbs 2 * 12 / side`;
         `<option value="${e.exercise_id}" ${e.exercise_id === selectedId ? 'selected' : ''}>${e.name}</option>`
       ).join('');
 
-      list.innerHTML = state.parsedRows.map((row, idx) => `
+      list.innerHTML = state.parsedRows.map((row, idx) => {
+        const isBW = row.weight_mode === 'Bodyweight';
+        const isLbs = !isBW && row.input_unit === 'lbs';
+        const kgEquiv = isLbs ? lbsToKg(row.input_weight) : row.weight_kg;
+
+        return `
         <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/80 space-y-2.5">
           <div class="flex items-center gap-2">
             <select onchange="updateParsedRow(${idx}, 'exercise_id', this.value)" class="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[12.5px] font-bold text-navy focus:outline-none focus:ring-2 focus:ring-tealbrand">
@@ -1639,16 +1879,30 @@ Cable pallof Press 90lbs 2 * 12 / side`;
               <input type="number" min="1" value="${row.sets}" onchange="updateParsedRow(${idx}, 'sets', this.value)" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[13px] font-bold text-navy" />
             </div>
             <div>
-              <label class="block text-[10px] font-semibold uppercase text-slate-400">Reps</label>
+              <label class="block text-[10px] font-semibold uppercase text-slate-400">${row.exercise_id === 'forearm_plank' ? 'Secs' : 'Reps'}</label>
               <input type="number" min="1" value="${row.reps}" onchange="updateParsedRow(${idx}, 'reps', this.value)" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[13px] font-bold text-navy" />
             </div>
             <div>
-              <label class="block text-[10px] font-semibold uppercase text-slate-400">${row.weight_mode}</label>
-              <input type="number" step="0.1" min="0" value="${row.weight_kg}" onchange="updateParsedRow(${idx}, 'weight_kg', this.value)" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[13px] font-bold text-navy" />
+              <div class="flex items-center justify-between mb-0.5">
+                <label class="block text-[10px] font-semibold uppercase text-slate-400">${isBW ? 'BW' : (row.weight_mode === 'kg/hand' ? 'Per Hand' : 'Weight')}</label>
+                ${!isBW ? `
+                  <button type="button" onclick="toggleParsedRowUnit(${idx})" class="text-[9.5px] font-extrabold uppercase px-1.5 py-0.2 rounded bg-navy text-white active:scale-95">${row.input_unit}</button>
+                ` : ''}
+              </div>
+              <input type="number" step="0.1" min="0" value="${isBW ? 0 : row.input_weight}" ${isBW ? 'disabled' : ''} onchange="updateParsedRow(${idx}, 'input_weight', this.value)" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[13px] font-bold text-navy disabled:opacity-50" />
             </div>
           </div>
-          ${row.conversion_note ? `<div class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200/70">⚡ ${row.conversion_note}</div>` : ''}
-        </div>`).join('');
+          ${isLbs ? `<div class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200/70">⚡ ${formatCleanNum(row.input_weight)} lbs = ${kgEquiv} kg (for graphs)</div>` : ''}
+        </div>`;
+      }).join('');
+    }
+
+    function toggleParsedRowUnit(idx) {
+      const row = state.parsedRows[idx];
+      if (!row || row.weight_mode === 'Bodyweight') return;
+      row.input_unit = row.input_unit === 'lbs' ? 'kg' : 'lbs';
+      row.weight_kg = row.input_unit === 'lbs' ? lbsToKg(row.input_weight) : Number(row.input_weight) || 0;
+      renderParsedReviewCards();
     }
 
     function updateParsedRow(idx, field, val) {
@@ -1657,6 +1911,15 @@ Cable pallof Press 90lbs 2 * 12 / side`;
       if (field === 'exercise_id') {
         row.exercise_id = val;
         row.weight_mode = EXERCISE_MAP[val].weight_mode;
+        if (row.weight_mode === 'Bodyweight') {
+          row.input_weight = 0;
+          row.weight_kg = 0;
+        }
+        renderParsedReviewCards();
+      } else if (field === 'input_weight') {
+        const num = Number(val) || 0;
+        row.input_weight = num;
+        row.weight_kg = row.input_unit === 'lbs' ? lbsToKg(num) : num;
         renderParsedReviewCards();
       } else {
         row[field] = Number(val) || 0;
@@ -1678,10 +1941,11 @@ Cable pallof Press 90lbs 2 * 12 / side`;
         exercise_id: firstEx.exercise_id,
         sets: 3,
         reps: 12,
+        input_weight: 10,
+        input_unit: 'kg',
         weight_kg: 10,
         weight_mode: firstEx.weight_mode,
-        original_input: 'Manual entry',
-        conversion_note: ''
+        original_input: 'Manual entry'
       });
       renderParsedReviewCards();
     }
@@ -1699,7 +1963,15 @@ Cable pallof Press 90lbs 2 * 12 / side`;
 
       // Embed exact SGT date + time directly inside log_id so it survives Google Sheets pulls!
       const newLogs = state.parsedRows.map((r, i) => {
-        const metrics = calcMetrics(r.sets, r.reps, r.weight_kg, r.weight_mode);
+        const isBW = r.weight_mode === 'Bodyweight';
+        const finalWeightKg = isBW ? 0 : (r.input_unit === 'lbs' ? lbsToKg(r.input_weight) : (Number(r.input_weight) || 0));
+        const metrics = calcMetrics(r.sets, r.reps, finalWeightKg, r.weight_mode);
+        const exName = EXERCISE_MAP[r.exercise_id]?.name || r.exercise_id;
+        const unitLabel = isBW ? 'Bodyweight' : `${formatCleanNum(r.input_weight)} ${r.input_unit}`;
+        const origInput = isBW
+          ? `${r.sets} sets of ${r.reps} Bodyweight`
+          : `${exName} ${unitLabel} ${r.sets} sets of ${r.reps}`;
+
         return normalizeLogEntry({
           log_id: `log_${ymdCompact}_${hmCompact}_${nowStamp}_${i}`,
           date: sgtDateTimeStr,
@@ -1707,9 +1979,10 @@ Cable pallof Press 90lbs 2 * 12 / side`;
           exercise_id: r.exercise_id,
           sets: Number(r.sets) || 0,
           reps: Number(r.reps) || 0,
-          weight_kg: Number(r.weight_kg) || 0,
+          weight_kg: finalWeightKg,
           weight_mode: r.weight_mode,
-          original_input: r.original_input || '',
+          original_unit: isBW ? 'Bodyweight' : r.input_unit,
+          original_input: origInput,
           est_1rm_kg: metrics.est_1rm_kg,
           volume_kg: metrics.volume_kg
         });
@@ -1719,6 +1992,10 @@ Cable pallof Press 90lbs 2 * 12 / side`;
       state.lastSavedSession = { date: sgtDateTimeStr, day_id, logs: newLogs };
       state.activeDayId = day_id;
       localStorage.setItem(STORAGE_KEYS.ACTIVE_DAY, day_id);
+
+      // Clear checkboxes for this day so it starts fresh next week
+      state.checkedByDay[day_id] = [];
+      persistChecked();
 
       const url = localStorage.getItem(STORAGE_KEYS.SYNC_URL);
       const pass = localStorage.getItem(STORAGE_KEYS.SYNC_PASS);
@@ -1739,6 +2016,7 @@ Cable pallof Press 90lbs 2 * 12 / side`;
       persistLogs();
       state.parsedRows = [];
       document.getElementById('parsed-review-container').classList.add('hidden');
+      document.getElementById('generated-log-banner').classList.add('hidden');
       document.getElementById('log-raw-text').value = '';
 
       document.getElementById('post-save-title').textContent = `Saved ${newLogs.length} entries (${formatSGTDisplay(sgtDateTimeStr, { compact: true })})!`;
@@ -1764,11 +2042,14 @@ Cable pallof Press 90lbs 2 * 12 / side`;
         const ex = EXERCISE_MAP[g.exercise_id];
         const parts = g.entries.map(e => {
           const repPart = e.exercise_id === 'forearm_plank' ? `${e.reps}s` : `${e.reps} reps`;
-          if (e.weight_mode === 'Bodyweight' || Number(e.weight_kg) === 0) {
+          const dw = getDisplayWeight(e, ex);
+          if (dw.unit === 'Bodyweight') {
             return `${e.sets} sets x ${repPart} — Bodyweight`;
           }
-          const unitLbl = e.weight_mode === 'kg/hand' ? 'kg per hand' : 'kg overall';
-          return `${e.sets} sets x ${repPart} — ${e.weight_kg} ${unitLbl}`;
+          const unitLbl = dw.isLbs
+            ? (e.weight_mode === 'kg/hand' ? 'lbs per hand' : 'lbs overall')
+            : (e.weight_mode === 'kg/hand' ? 'kg per hand' : 'kg overall');
+          return `${e.sets} sets x ${repPart} — ${formatCleanNum(dw.val)} ${unitLbl}`;
         });
         return `• ${ex ? ex.name : g.exercise_id}: ${parts.join('; ')}`;
       });
@@ -2035,7 +2316,10 @@ Cable pallof Press 90lbs 2 * 12 / side`;
         const data = await res.json();
         if (data && data.ok && Array.isArray(data.logs)) {
           if (data.logs.length > 0) {
-            state.logs = data.logs.map(normalizeLogEntry);
+            state.logs = data.logs.map(l => normalizeLogEntry({
+              ...l,
+              exercise_id: remapLegacyExerciseId(l.exercise_id, l.day_id)
+            }));
             persistLogs();
           }
           const syncTs = formatSyncTimestampSGT(new Date());
@@ -2182,7 +2466,7 @@ Cable pallof Press 90lbs 2 * 12 / side`;
                   : '';
                 return `<div class="flex justify-between items-center gap-2">
                   <span class="truncate font-medium">${ex ? ex.name : l.exercise_id}${timeBadge}</span>
-                  <span class="shrink-0 font-bold text-navy">${formatSetRepsWeight(l)}</span>
+                  <span class="shrink-0 font-bold text-navy">${formatSetRepsDisplay(l)}</span>
                 </div>`;
               }).join('')}
             </div>
